@@ -83,17 +83,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R06 — Low contrast or inaccessible controls
 - **Task:** T06
 - **Severity:** Medium
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** Verify palette contrast, disabled states, focus rings, and keyboard navigation at 360, 768, 1440 px and 200% zoom.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, `antislop-human/contrast-check.py`
+- **Anonymized Reproduction:** Verify all 10 UNSRI palette pairings mathematically; render `/login` HTML and `x-status-badge` components; inspect `resources/css/app.css` for focus ring, cursor affordances, and `prefers-reduced-motion`.
 - **Expected Behavior:** Normal text >= 4.5:1, essential controls >= 3:1, keyboard reachable, state survives grayscale.
-- **Observed Behavior:** Not yet tested.
+- **Observed Behavior:** All 10 palette pairings passed (`6.22:1`–`15.40:1`); all 3 `DesignSystemTest` assertions passed. Live browser pass at 360/768/1440 px + 200% zoom still pending `npm install` + Vite build.
 - **Impact:** Unusable interface for keyboard or low-vision users.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** UNSRI palette tokens, accessible base layer (`:focus-visible`, `cursor: pointer`, `cursor: not-allowed`, `prefers-reduced-motion`), `components/layout/app.blade.php`, `components/button.blade.php`, `components/status-badge.blade.php`, and `auth/login.blade.php`.
+- **Regression Test:** `tests/Feature/Ui/DesignSystemTest.php`
+- **Retest Evidence:** `php artisan test` -> `26 passed (143 assertions)` in `12.90s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-26 WIB).
 
 ## R07 — P-10 collision or missing instructions
 - **Task:** T07

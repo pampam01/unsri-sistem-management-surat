@@ -8,8 +8,12 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/login', function () {
-    return response()->json(['message' => 'Silakan masuk.'], 401);
+Route::get('/login', function (Request $request) {
+    if ($request->expectsJson()) {
+        return response()->json(['message' => 'Silakan masuk.'], 401);
+    }
+
+    return view('auth.login');
 })->name('login');
 
 Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
