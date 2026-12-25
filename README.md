@@ -1,58 +1,77 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# E-Surat UNSRI
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web manajemen persuratan Universitas Sriwijaya (lingkup satu universitas, banyak fakultas dan program studi) berbasis **Laravel 13**, **MySQL InnoDB (`utf8mb4`)**, **Blade**, dan **Tailwind CSS v4**.
 
-## About Laravel
+Dokumen acuan:
+- Spesifikasi fungsional & teknis: [ESurat_UNSRI_v2/Spesifikasi_ESurat_UNSRI_v2.md](ESurat_UNSRI_v2/Spesifikasi_ESurat_UNSRI_v2.md)
+- Panduan kerja agen & konvensi lokal: [AGENTS.md](AGENTS.md)
+- Backlog tugas (`T01`–`T32`): [TASKS.md](TASKS.md)
+- Daftar risiko & bug (`R01`–`R32`): [BUGS.md](BUGS.md)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Konvensi Penamaan
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Tabel, kolom, index, dan helper domain** memakai **Bahasa Indonesia** (`unit`, `jabatan`, `pegawai`, `peran`, `izin`, `peran_izin`, `penugasan`, `delegasi`, `instruksi_disposisi`, `sifat_surat`, `status_surat`, `klasifikasi_surat`, `asal_surat`).
+- **Tabel/kolom inti Laravel** (`users`, `sessions`, `cache`, `jobs`, `password_reset_tokens`, `id`, `created_at`, `updated_at`), nama file, nama class, dan hook framework tetap **Bahasa Inggris**.
+- **Timestamp** disimpan dalam **UTC** (`APP_TIMEZONE=UTC`) dan ditampilkan dalam **Asia/Jakarta (WIB)** (`config/esurat.php`).
+- **Teks antarmuka** menggunakan **Bahasa Indonesia**.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Kebutuhan Lingkungan
 
-## Learning Laravel
+- Target spesifikasi: **PHP 8.4**, **MySQL 8.4 LTS**
+- Lingkungan lokal terverifikasi (Laragon): **PHP 8.3.6**, **MySQL 8.0.30**, **Composer 2.7.2**, **Node 24.15.0**, **Laravel 13.49.0**
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Instalasi Lokal
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1. Salin konfigurasi lingkungan (tanpa kredensial produksi):
+   ```powershell
+   Copy-Item .env.example .env
+   php artisan key:generate
+   ```
+2. Buat database MySQL:
+   ```sql
+   CREATE DATABASE IF NOT EXISTS esurat_unsri CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE DATABASE IF NOT EXISTS esurat_unsri_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+3. Jalankan migrasi dan seeder data master:
+   ```powershell
+   php artisan migrate
+   php artisan db:seed --class=MasterDataSeeder
+   ```
+4. (Opsional untuk aset frontend) Pasang dependensi Node lalu build:
+   ```powershell
+   npm install
+   npm run build
+   ```
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Pengujian & Pemeriksaan Kode
 
-## Agentic Development
+- Jalankan seluruh test suite terhadap MySQL `esurat_unsri_testing`:
+  ```powershell
+  php artisan test
+  ```
+- Cek format kode (Laravel Pint):
+  ```powershell
+  php vendor/bin/pint --test
+  ```
+- Perbaiki format kode:
+  ```powershell
+  php vendor/bin/pint
+  ```
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Status Implementasi Saat Ini
 
-```bash
-composer require laravel/boost --dev
+- **Selesai (`T01`–`T07`):**
+  - `T01` — Fondasi MySQL strict mode (`utf8mb4`, InnoDB, UTC/WIB)
+  - `T02` — Organisasi (`unit`, `jabatan`, validasi hirarki & siklus)
+  - `T03` — Akun & RBAC (`pegawai`, `peran`, `izin`, `peran_izin`, `penugasan`, policy & gate)
+  - `T04` — Autentikasi (`login`, `logout`, rate limit, middleware `aktif.sesi`, redaksi log)
+  - `T05` — Delegasi (`delegasi`, kunci baris jabatan, cek tumpang tindih & siklus)
+  - `T06` — Design system dasar (palet UNSRI `#D8B447`, komponen Blade dasar, halaman login, logo transparan)
+  - `T07` — Data master (`instruksi_disposisi` 19 pilihan, `sifat_surat` 4 pilihan, `status_surat` 5 status, `klasifikasi_surat`, `asal_surat`)
+- **Belum dikerjakan (`T08`–`T32`):** Lihat [TASKS.md](TASKS.md).
 
-php artisan boost:install
-```
+## Catatan Terbuka
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- `node_modules` belum dipasang; `npm run build` dan uji browser lintas viewport (`360`, `768`, `1440` px + zoom `200%`) belum dijalankan.
+- Verifikasi ulang terhadap target **PHP 8.4** dan **MySQL 8.4 LTS** wajib dilakukan di CI/produksi.
+- Folder `ESurat_UNSRI_v2/` dijaga tetap utuh sebagai sumber kebenaran spesifikasi.
