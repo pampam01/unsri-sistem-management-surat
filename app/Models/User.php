@@ -80,8 +80,8 @@ class User extends Authenticatable
         }
 
         return $this->delegasiAktif($jabatan, $pada)
-            ->get(['izin_terbatas'])
-            ->contains(fn (Delegation $d): bool => in_array($kodeIzin, $d->izin_terbatas ?? [], true));
+            ->pluck('izin_terbatas')
+            ->contains(fn (mixed $izin): bool => is_array($izin) && in_array($kodeIzin, $izin, true));
     }
 
     public function delegasiAktif(Position $jabatan, ?CarbonInterface $pada = null): Builder

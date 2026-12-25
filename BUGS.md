@@ -68,17 +68,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R05 — Overlapping substitutes
 - **Task:** T05
 - **Severity:** High
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U10: attempt two simultaneous/overlapping delegations for the same position and time window; attempt delegation cycles.
-- **Expected Behavior:** Overlapping delegations and cycles rejected; expired substitute cannot act.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U10: grant limited delegation for `letter.transfer`, verify before/during/at-end/after-revocation; attempt overlapping period for same `jabatan`, adjacent non-overlapping period, self-delegation, inverted range, and `A -> B -> A` cycle.
+- **Expected Behavior:** Only scoped permissions active inside `[mulai_pada, berakhir_pada)`; expired/revoked substitute denied immediately; overlapping periods, self-delegation, and cycles rejected.
+- **Observed Behavior:** All 3 delegation tests passed as expected.
 - **Impact:** Ambiguous authority or unauthorized action after leave ends.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `delegasi` table + `Delegation` model + `CreateDelegation` action locking parent `jabatan` row (`lockForUpdate()`) inside `DB::transaction(..., 3)` + `User::delegasiAktif()` checked in `punyaIzinAktif()`.
+- **Regression Test:** `tests/Feature/Delegation/DelegationTest.php`
+- **Retest Evidence:** `php artisan test` -> `23 passed (110 assertions)` in `48.72s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-26 WIB).
 
 ## R06 — Low contrast or inaccessible controls
 - **Task:** T06

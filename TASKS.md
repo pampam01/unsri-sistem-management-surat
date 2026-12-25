@@ -12,7 +12,7 @@ Rules:
 | T02 | Organization | R02 · Duplicate positions across faculties | done | [tasks/T02.md](tasks/T02.md) |
 | T03 | Accounts and policies | R03 · Privilege leaks across roles | done | [tasks/T03.md](tasks/T03.md) |
 | T04 | Authentication | R04 · Stale sessions or leaked secrets | done | [tasks/T04.md](tasks/T04.md) |
-| T05 | Delegation | R05 · Overlapping substitutes | in_progress | [tasks/T05.md](tasks/T05.md) |
+| T05 | Delegation | R05 · Overlapping substitutes | done | [tasks/T05.md](tasks/T05.md) |
 | T06 | Design system | R06 · Low contrast or inaccessible controls | pending | [tasks/T06.md](tasks/T06.md) |
 | T07 | Master data | R07 · P-10 collision or missing instructions | pending | [tasks/T07.md](tasks/T07.md) |
 | T08 | Program submission | R08 · Origin spoofing or lost destination | pending | [tasks/T08.md](tasks/T08.md) |
