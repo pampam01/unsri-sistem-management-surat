@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -64,11 +65,38 @@ class User extends Authenticatable
             });
     }
 
-    public function punyaIzinAktif(string $kodeIzin, ?Position $jabatan = null): bool
+    public function punyaIzinAktif(string $kodeIzin, ?Position $jabatan = null, ?CarbonInterface $pada = null): bool
     {
-        return $this->penugasanAktif($jabatan)
-            ->whereHas('peran.izin', fn (Builder $q): Builder => $q->where('kode', $kodeIzin))
-            ->exists();
+        if (
+            $this->penugasanAktif($jabatan)
+                ->whereHas('peran.izin', fn (Builder $q): Builder => $q->where('kode', $kodeIzin))
+                ->exists()
+        ) {
+            return true;
+        }
+
+        if ($jabatan === null || ! $this->aktif || $this->pegawai_id === null) {
+            return false;
+        }
+
+        return $this->delegasiAktif($jabatan, $pada)
+            ->get(['izin_terbatas'])
+            ->contains(fn (Delegation $d): bool => in_array($kodeIzin, $d->izin_terbatas ?? [], true));
+    }
+
+    public function delegasiAktif(Position $jabatan, ?CarbonInterface $pada = null): Builder
+    {
+        if (! $this->aktif || $this->pegawai_id === null) {
+            return Delegation::query()->whereRaw('1 = 0');
+        }
+
+        return Delegation::query()
+            ->aktif($pada)
+            ->where('jabatan_id', $jabatan->id)
+            ->where('pengganti_pegawai_id', $this->pegawai_id)
+            ->whereHas('pengganti', fn (Builder $q): Builder => $q->where('aktif', true))
+            ->whereHas('jabatan', fn (Builder $q): Builder => $q->where('aktif', true)
+                ->whereHas('unit', fn (Builder $u): Builder => $u->where('aktif', true)));
     }
 
     public function adalahSuperAdmin(): bool
