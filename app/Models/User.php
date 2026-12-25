@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+#[Fillable(['pegawai_id', 'name', 'username', 'email', 'password', 'aktif', 'jabatan_aktif_id'])]
+#[Hidden(['password', 'remember_token'])]
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'aktif' => 'boolean',
+        ];
+    }
+
+    public function pegawai(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class, 'pegawai_id');
+    }
+
+    public function jabatanAktif(): BelongsTo
+    {
+        return $this->belongsTo(Position::class, 'jabatan_aktif_id');
+    }
+
+    public function penugasanAktif(?Position $jabatan = null): Builder
+    {
+        if (! $this->aktif || $this->pegawai_id === null) {
+            return Assignment::query()->whereRaw('1 = 0');
+        }
+
+        return Assignment::query()
+            ->aktif()
+            ->where('pegawai_id', $this->pegawai_id)
+            ->whereHas('pegawai', fn (Builder $q): Builder => $q->where('aktif', true))
+            ->whereHas('jabatan', function (Builder $q) use ($jabatan): Builder {
+                $q->where('aktif', true)
+                    ->whereHas('unit', fn (Builder $u): Builder => $u->where('aktif', true));
+
+                if ($jabatan !== null) {
+                    $q->whereKey($jabatan->id);
+                }
+
+                return $q;
+            });
+    }
+
+    public function punyaIzinAktif(string $kodeIzin, ?Position $jabatan = null): bool
+    {
+        return $this->penugasanAktif($jabatan)
+            ->whereHas('peran.izin', fn (Builder $q): Builder => $q->where('kode', $kodeIzin))
+            ->exists();
+    }
+
+    public function adalahSuperAdmin(): bool
+    {
+        return $this->penugasanAktif()
+            ->whereHas('peran', function (Builder $q): Builder {
+                return $q->where('admin_sistem', true)
+                    ->whereHas('izin', fn (Builder $p): Builder => $p->where('kode', 'admin.global.manage'));
+            })
+            ->exists();
+    }
+
+    public function bolehAksesUnit(Unit $unit): bool
+    {
+        if (! Unit::query()->whereKey($unit->id)->where('aktif', true)->exists()) {
+            return false;
+        }
+
+        return $this->penugasanAktif()
+            ->whereHas('jabatan', function (Builder $q) use ($unit): Builder {
+                $unitDiizinkan = [$unit->id];
+                if ($unit->jenis === Unit::JENIS_PRODI && $unit->induk_id !== null) {
+                    $unitDiizinkan[] = $unit->induk_id;
+                }
+
+                return $q->whereIn('unit_id', $unitDiizinkan);
+            })
+            ->exists();
+    }
+
+    public function bolehLanggananKanalJabatan(Position $jabatan): bool
+    {
+        return $this->penugasanAktif($jabatan)->exists();
+    }
+}

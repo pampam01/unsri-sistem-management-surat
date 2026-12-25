@@ -1,0 +1,486 @@
+# E-Surat UNSRI — Risk Register & Bug Log
+
+State workflow: `Risk → Reproduced → Fixed → Verified` or `Risk → Tested without reproduction`. Reopen on regression.
+Redact screenshots, logs, document bodies, contact details, and QR tokens.
+
+---
+
+## R01 — Schema drift or silent truncation
+- **Task:** T01
+- **Severity:** High
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** Clean install and rollback/re-migrate on `esurat_unsri`; run `MysqlFoundationTest` on `esurat_unsri_testing` probing strict modes, overlong `VARCHAR(10)`, invalid date `2026-02-30`, leading zeros (`0575/UN9.FT/SK.AF.AF1/2026`, `0001`), Unicode text, and idempotent `migrate` on existing `users` row.
+- **Expected Behavior:** Clean install and idempotent migration upgrade; strict mode rejects bad values; leading zeros and Unicode preserved verbatim.
+- **Observed Behavior:** All 4 foundation tests passed; strict mode threw `QueryException` (`22001`) on overlong string and rejected `2026-02-30`; leading zeros and Unicode round-tripped verbatim; `migrate` was idempotent.
+- **Impact:** Data loss, corrupted archive/letter identifiers, or silent truncation.
+- **Owner:** Engineering Agent
+- **State:** Tested without reproduction
+- **Cause:** —
+- **Fix:** Explicit MySQL `utf8mb4` / `utf8mb4_unicode_ci`, `InnoDB`, `strict => true`, explicit SQL `modes`, `UTC` storage timezone, and `Asia/Jakarta` display timezone config (`config/esurat.php`).
+- **Regression Test:** `tests/Feature/Foundation/MysqlFoundationTest.php`
+- **Retest Evidence:** `php artisan test` -> `6 passed (29 assertions)` in `6.32s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-26 WIB).
+
+## R02 — Duplicate positions across faculties
+- **Task:** T02
+- **Severity:** High
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** Create `Dekan` in both `FT` and `FE`; attempt duplicate `Dekan` in `FT`; create two distinct positions sharing legacy code `P-10` in `FT`; attempt orphan program, nested faculty, program-under-program, position cycles, and deleting a faculty with child program.
+- **Expected Behavior:** Same label in two units resolves to distinct IDs; duplicate name in same unit rejected; `P-10` collision preserved separately; cycles and orphan programs rejected; restrictive FK blocks parent deletion.
+- **Observed Behavior:** All 6 organization tests passed as expected.
+- **Impact:** Wrong custody assignment or cross-faculty data exposure.
+- **Owner:** Engineering Agent
+- **State:** Tested without reproduction
+- **Cause:** —
+- **Fix:** `units` (`uq_units_type_code`, restrictive `parent_id` FK) and `positions` (`uq_positions_unit_name`, non-unique `code`, restrictive `unit_id` & `parent_position_id` FKs) with Eloquent `saving` hierarchy/cycle validation.
+- **Regression Test:** `tests/Feature/Organization/OrganizationTest.php`
+- **Retest Evidence:** `php artisan test` -> `12 passed (42 assertions)` in `5.29s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-26 WIB).
+
+## R03 — Privilege leaks across roles
+- **Task:** T03
+- **Severity:** Critical
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U01 and U17 across Super Admin, AF, Operator Prodi, PPID FT/FE, Dekan, inactive user/employee/position, revoked/expired assignment, and multi-position employee.
+- **Expected Behavior:** Only active Super Admin manages global system (without automatic `letter.sign`); cross-faculty unit/broadcast access denied; revoked/expired/inactive states denied; permissions scoped to selected active position.
+- **Observed Behavior:** All 4 RBAC tests passed. During test run, caught and fixed a missing `return` in `User::isSuperAdmin()` closure and stale in-memory `is_active` check in `User::canAccessUnit()`.
+- **Impact:** Unauthorized administration or disclosure of letters across units.
+- **Owner:** Engineering Agent
+- **State:** Tested without reproduction
+- **Cause:** —
+- **Fix:** Separated `employees`, `users`, `roles`, `permissions`, `role_permissions`, `assignments` with `UnitPolicy`, `PositionPolicy` (`subscribeChannel`), and `manage-global-admin` Gate checking live DB state.
+- **Regression Test:** `tests/Feature/Rbac/AccountsAndPoliciesTest.php`
+- **Retest Evidence:** `php artisan test` -> `16 passed (68 assertions)` in `12.46s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-26 WIB).
+
+## R04 — Stale sessions or leaked secrets
+- **Task:** T04
+- **Severity:** Critical
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** Sign out, expire sessions, and inspect logs for secrets/tokens/contacts.
+- **Expected Behavior:** Old sessions cannot access private routes; logs contain no secrets or PII.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Session hijacking or credential exposure.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R05 — Overlapping substitutes
+- **Task:** T05
+- **Severity:** High
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U10: attempt two simultaneous/overlapping delegations for the same position and time window; attempt delegation cycles.
+- **Expected Behavior:** Overlapping delegations and cycles rejected; expired substitute cannot act.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Ambiguous authority or unauthorized action after leave ends.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R06 — Low contrast or inaccessible controls
+- **Task:** T06
+- **Severity:** Medium
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** Verify palette contrast, disabled states, focus rings, and keyboard navigation at 360, 768, 1440 px and 200% zoom.
+- **Expected Behavior:** Normal text >= 4.5:1, essential controls >= 3:1, keyboard reachable, state survives grayscale.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Unusable interface for keyboard or low-vision users.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R07 — P-10 collision or missing instructions
+- **Task:** T07
+- **Severity:** High
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** Seed distinct legacy IDs sharing code P-10; verify 19 instructions, 4 properties, 5 statuses, and inactive references.
+- **Expected Behavior:** Distinct legacy IDs kept separate; all master values seeded accurately.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Merged positions or missing disposition options.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R08 — Origin spoofing or lost destination
+- **Task:** T08
+- **Severity:** High
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U02: Kaprodi submits to own operator; submit with spoofed origin fields; submit when no operator is assigned.
+- **Expected Behavior:** Origin/faculty/prodi/operator auto-filled from assignment; initial destination preserved; missing operator keeps recoverable draft.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Forged provenance or lost incoming request.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R09 — Incorrect ranking or forced assignment
+- **Task:** T09
+- **Severity:** Medium
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U03: test PPID recommendation with ties, stale availability, non-recommended choice, and no active PPID.
+- **Expected Behavior:** Smallest queue recommended, oldest-idle tie-breaker, valid manual choice kept, inactive PPID rejected.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Unbalanced workload or routing to inactive officer.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R10 — Two agents process one pending request
+- **Task:** T10
+- **Severity:** Critical
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U04: race takeover against registration with synchronization barrier on separate MySQL connections.
+- **Expected Behavior:** Exactly one winner; losing request rejected cleanly with HTTP 409.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Double handling or split custody prior to registration.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R11 — Duplicate local numbers
+- **Task:** T11
+- **Severity:** Critical
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U04: race 20 archive allocations in one series and replay the same request.
+- **Expected Behavior:** All committed distinct requests receive unique numbers; replay returns original result.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Duplicate official archive numbers.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R12 — Double click or stale holder
+- **Task:** T12
+- **Severity:** Critical
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U08: race send against complete on one letter; inject failure after closing prior transfer.
+- **Expected Behavior:** Exactly one succeeds; failure rolls back fully; no duplicate notifications.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Zero or multiple active holders.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R13 — Repeated registration on return
+- **Task:** T13
+- **Severity:** High
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U05: route FT -> FE -> FT on one letter.
+- **Expected Behavior:** Two local archives, one global ID, direct return to FT, all custody intervals preserved.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Split letter identity across faculties.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R14 — Lost history or invalid previous position
+- **Task:** T14
+- **Severity:** High
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U09: return letter with missing reason and when former holder is inactive.
+- **Expected Behavior:** Reason required; new custody row created; inactive former holder escalated without losing custody.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Orphaned letter or erased routing history.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R15 — Duplicate recipients or unintended control
+- **Task:** T15
+- **Severity:** High
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U06 and U07: send with 0, 1, many, duplicate, and primary-overlapping copies; attempt state changes from copy context.
+- **Expected Behavior:** Deduplicated copies, no primary overlap, read-only versioned access, no task or handling duration added.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Unauthorized mutations from CC recipients or inflated queues.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R16 — Wrong age or unrelated rows
+- **Task:** T16
+- **Severity:** Medium
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U17 and U18: test midnight WIB, unread state, loops, and stable sorting.
+- **Expected Behavior:** Accurate UTC-to-WIB display, unread state separate from received, deterministic sort with ID tie-breaker.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Misleading SLA aging or leaked rows across positions.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R17 — Clipped actions or missing fields
+- **Task:** T17
+- **Severity:** Medium
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U16: open disposition dialog on mobile and desktop, scroll to bottom, toggle multiple instructions, cancel.
+- **Expected Behavior:** Dialog scrollable to last history entry, keyboard accessible, no writes on cancel.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Unusable mobile workflow or accidental state mutation.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R18 — Partial files or accidental exposure
+- **Task:** T18
+- **Severity:** Critical
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** Simulate interrupted uploads, invalid formats, and missing private storage.
+- **Expected Behavior:** Files stored privately outside web root; no broken published references.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Public exposure of private letters or corrupted attachments.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R19 — Old approvals reused after edit
+- **Task:** T19
+- **Severity:** High
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U11: revise draft after initials PDF upload; attempt unauthorized upload per stage.
+- **Expected Behavior:** Prior versions preserved; re-validation required after change; role checks enforced per stage.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Signing unreviewed revisions.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R20 — Gaps reused or duplicate series
+- **Task:** T20
+- **Severity:** Critical
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** Exercise shared and separate AF series, failed requests, cancelled numbers, and year rollover.
+- **Expected Behavior:** Serial allocation without COUNT/MAX; cancelled numbers retained; clean year rollover.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Duplicate or legally invalid outgoing letter numbers.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R21 — Inconsistent per-type controls
+- **Task:** T21
+- **Severity:** Medium
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** Test all 11 outgoing register types with empty and populated fixtures.
+- **Expected Behavior:** Explicit approved permissions per type; unknown legacy behavior documented.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Unauthorized deletion or missing required register controls.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R22 — Duplicate registration on repeated upload
+- **Task:** T22
+- **Severity:** High
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U11: upload final reply repeatedly for the same letter.
+- **Expected Behavior:** One linked outgoing reply record, correct final version, no reallocated number.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Duplicate outgoing register entries for one reply.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R23 — Unfinished request marked complete
+- **Task:** T23
+- **Severity:** High
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U12: complete with and without `requires_reply`, and with missing completion note.
+- **Expected Behavior:** Note always required; final reply and outgoing record required only when `requires_reply` is true.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Premature closure of letters requiring official response.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R24 — Stale public file or lost elapsed time
+- **Task:** T24
+- **Severity:** High
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U13 and U18: reopen completed letter, check old result links, re-complete, verify elapsed time excludes completed pause.
+- **Expected Behavior:** Old result access revoked; new cycle recorded; paused duration excluded from active time.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Serving revoked documents or wrong SLA duration.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R25 — Ambiguous number or recipient disclosure
+- **Task:** T25
+- **Severity:** Critical
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U13: test ambiguous letter numbers, invalid/revoked/rotated QR tokens, confidential letters, and public-only results.
+- **Expected Behavior:** Ambiguous lookup prompts faculty/year or QR; revoked QR fails; drafts/notes/contacts never exposed publicly.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Public disclosure of confidential or internal correspondence.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R26 — Missed events or duplicate badges
+- **Task:** T26
+- **Severity:** Medium
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** Reconnect and refresh after commit; verify zero events after rollback; test private channel isolation.
+- **Expected Behavior:** Events dispatched post-commit only; isolated per authorized user/position.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Missed task alerts or cross-user event leakage.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R27 — Worker crash or duplicate deliveries
+- **Task:** T27
+- **Severity:** Medium
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U14: fake WhatsApp provider with timeout, unknown receipt, opt-out, and retry.
+- **Expected Behavior:** Letter delivery unaffected; web notification preserved; failed queue retryable with deduplication.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Dropped or spammed external notifications.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R28 — Wrong totals or cross-unit cached data
+- **Task:** T28
+- **Severity:** High
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U17: compare dashboard totals against seeded records after role switching and transfer.
+- **Expected Behavior:** Totals match access scope exactly; caches properly scoped and invalidated.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Leaked counts across faculties or stale management reports.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R29 — Export leakage or excessive memory
+- **Task:** T29
+- **Severity:** High
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U17: test monthly boundaries, print dispositions, large filters, and spreadsheet-safe text.
+- **Expected Behavior:** Scoped exports, bounded memory streaming, formula-injection-safe CSV/XLSX text.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Data leakage or OOM during monthly recap exports.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R30 — Mismatched counts or missing files
+- **Task:** T30
+- **Severity:** High
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** U15: run legacy import twice and restore snapshot; check ambiguous records.
+- **Expected Behavior:** Idempotent import, zero duplicate rows, ambiguous records quarantined, zero notifications sent.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Broken migration counts or lost historical attachments.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R31 — Slow tabs or N+1 queries
+- **Task:** T31
+- **Severity:** Medium
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** Measure Section 10 budgets per route on 100k letters / 500k transfers synthetic dataset.
+- **Expected Behavior:** Constant SQL query count between 25 and 100 rows; latency and payload budgets met.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Degraded UX under realistic multi-faculty load.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
+
+## R32 — Undetected regression or unrecoverable deployment
+- **Task:** T32
+- **Severity:** Critical
+- **Environment:** Pending verification
+- **Anonymized Reproduction:** Execute U01–U18, restore backup (DB + files), verify rollback, and rehearse worker restart.
+- **Expected Behavior:** All acceptance tests pass; backup restore and rollback succeed.
+- **Observed Behavior:** Not yet tested.
+- **Impact:** Unrecoverable production incident or silent regression.
+- **Owner:** Engineering Agent
+- **State:** Risk
+- **Cause:** —
+- **Fix:** —
+- **Regression Test:** —
+- **Retest Evidence:** —
