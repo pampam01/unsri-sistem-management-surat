@@ -98,17 +98,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R07 — P-10 collision or missing instructions
 - **Task:** T07
 - **Severity:** High
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** Seed distinct legacy IDs sharing code P-10; verify 19 instructions, 4 properties, 5 statuses, and inactive references.
-- **Expected Behavior:** Distinct legacy IDs kept separate; all master values seeded accurately.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** Run `MasterDataSeeder` twice; check counts of instructions, properties, statuses; verify two distinct `jabatan` rows sharing `P-10` stay separate; verify `scopeAktif()` excludes inactive classification while preserving row.
+- **Expected Behavior:** Distinct legacy IDs kept separate; 19 instructions, 4 properties, 5 statuses (4 selectable in transfer dialog) seeded idempotently.
+- **Observed Behavior:** Both `MasterDataTest` cases passed as expected.
 - **Impact:** Merged positions or missing disposition options.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** Indonesian master tables (`instruksi_disposisi`, `sifat_surat`, `status_surat`, `klasifikasi_surat`, `asal_surat`) with `id_lama` and `aktif`, models, and idempotent `MasterDataSeeder`.
+- **Regression Test:** `tests/Feature/MasterData/MasterDataTest.php`
+- **Retest Evidence:** `php artisan test` -> `28 passed (159 assertions)` in `18.97s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-26 WIB).
 
 ## R08 — Origin spoofing or lost destination
 - **Task:** T08
