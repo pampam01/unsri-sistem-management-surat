@@ -31,7 +31,7 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 - **Owner:** Engineering Agent
 - **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** `units` (`uq_units_type_code`, restrictive `parent_id` FK) and `positions` (`uq_positions_unit_name`, non-unique `code`, restrictive `unit_id` & `parent_position_id` FKs) with Eloquent `saving` hierarchy/cycle validation.
+- **Fix:** `unit` (`uq_unit_jenis_kode`, restrictive `induk_id` FK) and `jabatan` (`uq_jabatan_unit_nama`, non-unique `kode`, restrictive `unit_id` & `atasan_jabatan_id` FKs) with Eloquent `saving` hierarchy/cycle validation.
 - **Regression Test:** `tests/Feature/Organization/OrganizationTest.php`
 - **Retest Evidence:** `php artisan test` -> `12 passed (42 assertions)` in `5.29s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-26 WIB).
 
@@ -41,29 +41,29 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 - **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
 - **Anonymized Reproduction:** U01 and U17 across Super Admin, AF, Operator Prodi, PPID FT/FE, Dekan, inactive user/employee/position, revoked/expired assignment, and multi-position employee.
 - **Expected Behavior:** Only active Super Admin manages global system (without automatic `letter.sign`); cross-faculty unit/broadcast access denied; revoked/expired/inactive states denied; permissions scoped to selected active position.
-- **Observed Behavior:** All 4 RBAC tests passed. During test run, caught and fixed a missing `return` in `User::isSuperAdmin()` closure and stale in-memory `is_active` check in `User::canAccessUnit()`.
+- **Observed Behavior:** All 4 RBAC tests passed. During test run, caught and fixed a missing `return` in `User::adalahSuperAdmin()` closure and stale in-memory `aktif` check in `User::bolehAksesUnit()`.
 - **Impact:** Unauthorized administration or disclosure of letters across units.
 - **Owner:** Engineering Agent
 - **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** Separated `employees`, `users`, `roles`, `permissions`, `role_permissions`, `assignments` with `UnitPolicy`, `PositionPolicy` (`subscribeChannel`), and `manage-global-admin` Gate checking live DB state.
+- **Fix:** Separated `pegawai`, `users`, `peran`, `izin`, `peran_izin`, `penugasan` with `UnitPolicy`, `PositionPolicy` (`subscribeChannel`), and `manage-global-admin` Gate checking live DB state.
 - **Regression Test:** `tests/Feature/Rbac/AccountsAndPoliciesTest.php`
 - **Retest Evidence:** `php artisan test` -> `16 passed (68 assertions)` in `12.46s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-26 WIB).
 
 ## R04 — Stale sessions or leaked secrets
 - **Task:** T04
 - **Severity:** Critical
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** Sign out, expire sessions, and inspect logs for secrets/tokens/contacts.
-- **Expected Behavior:** Old sessions cannot access private routes; logs contain no secrets or PII.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** Login with valid credentials (verify session ID rotates), logout and retry `/me`; login with inactive `users.aktif` or `pegawai.aktif`; deactivate mid-session; hit login 6 times with wrong password; pass secrets/tokens/contacts into `RedactSensitiveDataProcessor`.
+- **Expected Behavior:** Old sessions cannot access private routes; deactivated accounts evicted immediately; brute force blocked (429); sensitive log context masked to `[REDACTED]`.
+- **Observed Behavior:** All 4 auth tests passed as expected.
 - **Impact:** Session hijacking or credential exposure.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `AuthController` (regeneration, invalidation, rate limiting, generic errors), `EnsureActiveSession` middleware (`aktif.sesi`), and `RedactSensitiveDataProcessor` via `CustomizeMonolog` tap.
+- **Regression Test:** `tests/Feature/Auth/AuthenticationTest.php`
+- **Retest Evidence:** `php artisan test` -> `20 passed (100 assertions)` in `8.20s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-26 WIB).
 
 ## R05 — Overlapping substitutes
 - **Task:** T05
