@@ -7,6 +7,7 @@ use App\Models\AuditEvent;
 use App\Models\FacultyRegistration;
 use App\Models\IdempotencyKey;
 use App\Models\Letter;
+use App\Models\LetterCopy;
 use App\Models\LetterStatus;
 use App\Models\LetterTransfer;
 use App\Models\Position;
@@ -25,7 +26,8 @@ class TransferLetter
      * uq_perpindahan_surat_terbuka.
      *
      * @param  list<int>  $instruksiIds
-     * @return array{perpindahan_id: int, surat_id: int, penerima_jabatan_id: int, versi: int, replay: bool}
+     * @param  list<int>  $tembusanJabatanIds
+     * @return array{perpindahan_id: int, surat_id: int, penerima_jabatan_id: int, tembusan_jabatan_ids: list<int>, versi: int, replay: bool}
      */
     public function handle(
         int $suratId,
@@ -38,6 +40,8 @@ class TransferLetter
         ?string $catatan = null,
         string $jenisAksi = LetterTransfer::AKSI_TERUSKAN,
         string $statusKode = 'forwarded',
+        array $tembusanJabatanIds = [],
+        ?int $versiDokumenTembusanId = null,
     ): array {
         $kunciBersih = trim($idempotencyKey);
         if ($kunciBersih === '') {
@@ -59,12 +63,21 @@ class TransferLetter
         $instruksiBersih = array_values(array_unique(array_map('intval', $instruksiIds)));
         sort($instruksiBersih);
 
+        // Deduplicate CC recipients and exclude the primary recipient on the same transfer.
+        $tembusanBersih = array_values(array_unique(array_filter(
+            array_map('intval', $tembusanJabatanIds),
+            fn (int $id): bool => $id > 0 && $id !== (int) $jabatanPenerima->id,
+        )));
+        sort($tembusanBersih);
+
         $catatanBersih = $catatan !== null ? (trim($catatan) ?: null) : null;
         $payloadHash = hash('sha256', json_encode([
             'surat_id' => $suratId,
             'penerima_jabatan_id' => $jabatanPenerima->id,
             'expected_version' => $expectedVersion,
             'instruksi_ids' => $instruksiBersih,
+            'tembusan_jabatan_ids' => $tembusanBersih,
+            'versi_dokumen_tembusan_id' => $versiDokumenTembusanId,
             'catatan' => $catatanBersih,
             'jenis_aksi' => $jenisAksi,
             'status_kode' => $statusKode,
@@ -79,6 +92,8 @@ class TransferLetter
             $kunciBersih,
             $payloadHash,
             $instruksiBersih,
+            $tembusanBersih,
+            $versiDokumenTembusanId,
             $catatanBersih,
             $jenisAksi,
             $statusKode,
@@ -163,6 +178,43 @@ class TransferLetter
                 $newTransfer->instruksi()->attach($instruksiBersih);
             }
 
+            if ($tembusanBersih !== []) {
+                $registeredFacultyIds = FacultyRegistration::query()
+                    ->where('surat_id', $surat->id)
+                    ->pluck('fakultas_id')
+                    ->map(fn (mixed $id): int => (int) $id)
+                    ->all();
+
+                $ccPositions = Position::query()
+                    ->with('unit:id,jenis,induk_id')
+                    ->whereIn('id', $tembusanBersih)
+                    ->where('aktif', true)
+                    ->get();
+
+                if ($ccPositions->count() !== count($tembusanBersih)) {
+                    throw new DomainException('Penerima tembusan tidak ditemukan atau tidak aktif.');
+                }
+
+                foreach ($ccPositions as $ccPos) {
+                    $ccUnit = $ccPos->unit;
+                    $ccFacultyId = $ccUnit !== null && $ccUnit->jenis === Unit::JENIS_PRODI && $ccUnit->induk_id !== null
+                        ? (int) $ccUnit->induk_id
+                        : (int) $ccPos->unit_id;
+
+                    // Spec §2.7: restrict CC to faculties that already registered the letter.
+                    if (! in_array($ccFacultyId, $registeredFacultyIds, true)) {
+                        throw new DomainException('Tembusan hanya boleh dikirim ke fakultas yang sudah meregistrasi surat.');
+                    }
+
+                    LetterCopy::create([
+                        'perpindahan_id' => $newTransfer->id,
+                        'jabatan_penerima_id' => $ccPos->id,
+                        'versi_dokumen_id' => $versiDokumenTembusanId,
+                        'dibagikan_pada' => $now,
+                    ]);
+                }
+            }
+
             $status = LetterStatus::query()->where('kode', $statusKode)->firstOrFail();
             $versiBaru = $surat->versi + 1;
 
@@ -175,6 +227,7 @@ class TransferLetter
                 'perpindahan_id' => $newTransfer->id,
                 'surat_id' => $surat->id,
                 'penerima_jabatan_id' => $jabatanPenerima->id,
+                'tembusan_jabatan_ids' => $tembusanBersih,
                 'versi' => $versiBaru,
                 'replay' => false,
             ];

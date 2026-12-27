@@ -218,17 +218,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R15 — Duplicate recipients or unintended control
 - **Task:** T15
 - **Severity:** High
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U06 and U07: send with 0, 1, many, duplicate, and primary-overlapping copies; attempt state changes from copy context.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U06 and U07: attempt CC to unregistered faculty (rejected); send with duplicate WD1 + primary Dekan FT + WD2; verify read-only `LetterCopyPolicy` and denied transfer/status/upload/complete from copy context.
 - **Expected Behavior:** Deduplicated copies, no primary overlap, read-only versioned access, no task or handling duration added.
-- **Observed Behavior:** Not yet tested.
+- **Observed Behavior:** Both `LetterCopiesTest` cases passed as expected.
 - **Impact:** Unauthorized mutations from CC recipients or inflated queues.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `tembusan_surat` table (`uq_tembusan_perpindahan_jabatan`), `LetterCopy` model, `LetterCopyPolicy` (strictly read-only), and registered-faculty + deduplicated CC logic inside `TransferLetter`.
+- **Regression Test:** `tests/Feature/Letter/LetterCopiesTest.php`
+- **Retest Evidence:** `php artisan test` -> `45 passed (292 assertions)` in `25.52s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-27 WIB).
 
 ## R16 — Wrong age or unrelated rows
 - **Task:** T16
