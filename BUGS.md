@@ -158,17 +158,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R11 — Duplicate local numbers
 - **Task:** T11
 - **Severity:** Critical
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U04: race 20 archive allocations in one series and replay the same request.
-- **Expected Behavior:** All committed distinct requests receive unique numbers; replay returns original result.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U04: register 20 distinct letters in one `seri_nomor`; replay request #1 with identical key+payload; replay with mutated payload (`409`); verify `tanggal_surat` distinct from `terdaftar_pada` and audited correction.
+- **Expected Behavior:** All committed distinct requests receive unique sequential numbers; replay returns original result; mutated replay fails with HTTP 409.
+- **Observed Behavior:** Both `ArchiveRegistrationConcurrencyTest` cases passed (`0001/ARS.FT/2026`–`0020/ARS.FT/2026`). Multi-process parallel barrier stress test remains for `T32`.
 - **Impact:** Duplicate official archive numbers.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `seri_nomor`, `alokasi_nomor`, `registrasi_fakultas`, `kunci_idempotensi` with non-null `ruang_lingkup_bidang`, `lockForUpdate()` in consistent order (`surat -> seri_nomor`), `RegisterFacultyArchive`, and `CorrectLetterMetadata`.
+- **Regression Test:** `tests/Feature/Letter/ArchiveRegistrationConcurrencyTest.php`
+- **Retest Evidence:** `php artisan test` -> `37 passed (246 assertions)` in `19.85s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-27 WIB).
 
 ## R12 — Double click or stale holder
 - **Task:** T12
