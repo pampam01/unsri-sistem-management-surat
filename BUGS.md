@@ -308,17 +308,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R21 — Inconsistent per-type controls
 - **Task:** T21
 - **Severity:** Medium
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** Test all 11 outgoing register types with empty and populated fixtures.
-- **Expected Behavior:** Explicit approved permissions per type; unknown legacy behavior documented.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** Render all 11 outgoing register types with empty and populated fixtures; verify cross-faculty isolation; check `OutgoingLetterPolicy` for `sk_dekan` (cancelable), `surat_edaran` (edit meta only), and `surat_undangan` (view-only pending SOP); attempt editing an issued `nomor_surat`.
+- **Expected Behavior:** Explicit approved permissions per type; unknown legacy behavior documented; issued numbers protected from free alteration.
+- **Observed Behavior:** Both `OutgoingRegisterTest` cases passed as expected.
 - **Impact:** Unauthorized deletion or missing required register controls.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `surat_keluar` table (`uq_surat_keluar_surat_asal`, `tanggal_keluar` DATE), `config/outgoing_registers.php` (11-type matrix), `OutgoingLetter` (immutable `nomor_surat` guard), `OutgoingLetterPolicy`, reusable `resources/views/outgoing/index.blade.php`, and `/surat-keluar/{jenis?}` route.
+- **Regression Test:** `tests/Feature/Outgoing/OutgoingRegisterTest.php`
+- **Retest Evidence:** `php artisan test` -> `57 passed (478 assertions)` in `37.40s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-27 WIB).
 
 ## R22 — Duplicate registration on repeated upload
 - **Task:** T22
