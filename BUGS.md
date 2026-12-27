@@ -263,17 +263,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R18 — Partial files or accidental exposure
 - **Task:** T18
 - **Severity:** Critical
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** Simulate interrupted uploads, invalid formats, and missing private storage.
-- **Expected Behavior:** Files stored privately outside web root; no broken published references.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** Store immutable private document versions via `StorePrivateDocumentVersion`, attempt cross-faculty download (403) and missing version (404), reject invalid file extension, and inject DB error after file write to verify orphan cleanup.
+- **Expected Behavior:** Files stored privately outside web root; no broken published references; unauthorized downloads denied.
+- **Observed Behavior:** Both `PrivateUploadTest` cases passed; also caught and fixed `LetterCopiesTest` dummy `versi_dokumen_id` values failing the new `fk_tembusan_versi_dokumen` foreign key.
 - **Impact:** Public exposure of private letters or corrupted attachments.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `dokumen` & `versi_dokumen` tables + `fk_tembusan_versi_dokumen` FK, `StorePrivateDocumentVersion` (validation, SHA-256, `local` private disk, locked version numbering, orphan cleanup on DB failure), and `DocumentDownloadController` (`403`/`404`, `Cache-Control: private, no-store`).
+- **Regression Test:** `tests/Feature/Document/PrivateUploadTest.php`
+- **Retest Evidence:** `php artisan test` -> `50 passed (343 assertions)` in `29.26s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-27 WIB).
 
 ## R19 — Old approvals reused after edit
 - **Task:** T19

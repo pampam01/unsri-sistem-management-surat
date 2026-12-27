@@ -5,6 +5,8 @@ namespace Tests\Feature\Letter;
 use App\Actions\Letter\RegisterFacultyArchive;
 use App\Actions\Letter\TransferLetter;
 use App\Models\Assignment;
+use App\Models\Document;
+use App\Models\DocumentVersion;
 use App\Models\Employee;
 use App\Models\Letter;
 use App\Models\LetterCopy;
@@ -47,6 +49,8 @@ class LetterCopiesTest extends TestCase
 
     private Letter $letter;
 
+    private DocumentVersion $docVersion;
+
     private int $version;
 
     protected function setUp(): void
@@ -82,6 +86,26 @@ class LetterCopiesTest extends TestCase
 
         $reg = (new RegisterFacultyArchive)->handle($this->letter->id, $this->ppidFtUser, $this->ppidFt, 1, 'reg-t15', [], '2026');
         $this->version = $reg['versi'];
+
+        $document = Document::create([
+            'surat_id' => $this->letter->id,
+            'jenis' => Document::JENIS_LAMPIRAN_AWAL,
+            'judul' => 'Lampiran Uji',
+        ]);
+
+        $this->docVersion = DocumentVersion::create([
+            'dokumen_id' => $document->id,
+            'nomor_versi' => 1,
+            'path_privat' => 'surat/'.$this->letter->id.'/lampiran-uji.pdf',
+            'nama_asli' => 'lampiran-uji.pdf',
+            'mime_type' => 'application/pdf',
+            'ukuran_byte' => 1024,
+            'sha256' => hash('sha256', 'lampiran-uji'),
+            'diunggah_oleh_user_id' => $this->ppidFtUser->id,
+            'diunggah_jabatan_id' => $this->ppidFt->id,
+            'status_pindai' => 'bersih',
+            'diunggah_pada' => now('UTC'),
+        ]);
     }
 
     public function test_u06_deduplicates_copies_excludes_primary_and_blocks_unregistered_faculty_cc(): void
@@ -114,7 +138,7 @@ class LetterCopiesTest extends TestCase
             expectedVersion: $this->version,
             idempotencyKey: 'cc-valid',
             tembusanJabatanIds: [$this->wd1Ft->id, $this->wd1Ft->id, $this->deanFt->id, $this->wd2Ft->id],
-            versiDokumenTembusanId: 7,
+            versiDokumenTembusanId: $this->docVersion->id,
         );
 
         $this->assertSame(1, LetterTransfer::query()->where('surat_id', $this->letter->id)->terbuka()->count());
@@ -122,7 +146,7 @@ class LetterCopiesTest extends TestCase
         $copies = LetterCopy::query()->where('perpindahan_id', $sent['perpindahan_id'])->orderBy('jabatan_penerima_id')->get();
         $this->assertCount(2, $copies);
         $this->assertSame([$this->wd1Ft->id, $this->wd2Ft->id], $copies->pluck('jabatan_penerima_id')->all());
-        $this->assertSame(7, $copies[0]->versi_dokumen_id);
+        $this->assertSame($this->docVersion->id, $copies[0]->versi_dokumen_id);
         $this->assertNull($copies[0]->dibaca_pertama_pada);
     }
 
@@ -136,7 +160,7 @@ class LetterCopiesTest extends TestCase
             expectedVersion: $this->version,
             idempotencyKey: 'cc-u07',
             tembusanJabatanIds: [$this->wd1Ft->id],
-            versiDokumenTembusanId: 3,
+            versiDokumenTembusanId: $this->docVersion->id,
         );
 
         $copy = LetterCopy::query()->where('perpindahan_id', $sent['perpindahan_id'])->firstOrFail();

@@ -25,7 +25,7 @@ Rules:
 | T15 | Copies | R15 · Duplicate recipients or unintended control | done | [tasks/T15.md](tasks/T15.md) |
 | T16 | Inbox and history | R16 · Wrong age or unrelated rows | done | [tasks/T16.md](tasks/T16.md) |
 | T17 | Disposition dialog | R17 · Clipped actions or missing fields | done | [tasks/T17.md](tasks/T17.md) |
-| T18 | Private uploads | R18 · Partial files or accidental exposure | pending | [tasks/T18.md](tasks/T18.md) |
+| T18 | Private uploads | R18 · Partial files or accidental exposure | done | [tasks/T18.md](tasks/T18.md) |
 | T19 | Draft and initials | R19 · Old approvals reused after edit | pending | [tasks/T19.md](tasks/T19.md) |
 | T20 | Number allocation | R20 · Gaps reused or duplicate series | pending | [tasks/T20.md](tasks/T20.md) |
 | T21 | Outgoing register | R21 · Inconsistent per-type controls | pending | [tasks/T21.md](tasks/T21.md) |

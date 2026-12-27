@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\Letter\TransferController;
 use App\Models\DispositionInstruction;
 use App\Models\LetterStatus;
@@ -58,6 +59,8 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
     })->name('letters.tasks');
 
     Route::post('/surat/{surat}/kirim', [TransferController::class, 'store'])->name('letters.transfer');
+
+    Route::get('/dokumen/versi/{versi}', [DocumentDownloadController::class, 'show'])->name('documents.download');
 
     Route::get('/surat-masuk', function (Request $request, LetterInboxQuery $query) {
         $user = $request->user();
