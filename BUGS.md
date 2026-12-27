@@ -203,17 +203,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R14 — Lost history or invalid previous position
 - **Task:** T14
 - **Severity:** High
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U09: return letter with missing reason and when former holder is inactive.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U09: return letter with empty reason (rejected); return validly and verify new `perpindahan_surat` row, `returned` status, and prior visit timestamp intact; deactivate previous holder and verify escalation is mandatory and recorded.
 - **Expected Behavior:** Reason required; new custody row created; inactive former holder escalated without losing custody.
-- **Observed Behavior:** Not yet tested.
+- **Observed Behavior:** Both `ReturnLetterTest` cases passed as expected.
 - **Impact:** Orphaned letter or erased routing history.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `ReturnLetter` action reusing `TransferLetter` with `AKSI_KEMBALI` + `returned` status and active-holder check / escalation handling.
+- **Regression Test:** `tests/Feature/Letter/ReturnLetterTest.php`
+- **Retest Evidence:** `php artisan test` -> `43 passed (279 assertions)` in `23.79s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-27 WIB).
 
 ## R15 — Duplicate recipients or unintended control
 - **Task:** T15
