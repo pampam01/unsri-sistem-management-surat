@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Models\Position;
+use App\Models\Unit;
+use App\Queries\LetterInboxQuery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -31,4 +34,29 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
             'jabatan_aktif_id' => $user->jabatan_aktif_id,
         ]);
     })->name('me');
+
+    Route::get('/tugas-saya', function (Request $request, LetterInboxQuery $query) {
+        $user = $request->user();
+        $position = $user->jabatan_aktif_id !== null ? Position::query()->find($user->jabatan_aktif_id) : null;
+        $items = $position !== null
+            ? $query->tugasSaya($user, $position, $request->only(['q', 'status_kode', 'limit']))
+            : collect();
+
+        return view('letters.tasks', ['items' => $items]);
+    })->name('letters.tasks');
+
+    Route::get('/surat-masuk', function (Request $request, LetterInboxQuery $query) {
+        $user = $request->user();
+        $position = $user->jabatan_aktif_id !== null ? Position::query()->with('unit')->find($user->jabatan_aktif_id) : null;
+        $unit = $position?->unit;
+        $fakultas = $unit !== null && $unit->jenis === Unit::JENIS_PRODI && $unit->induk_id !== null
+            ? Unit::query()->find($unit->induk_id)
+            : $unit;
+
+        $items = $fakultas !== null
+            ? $query->suratMasuk($user, $fakultas, $request->only(['q', 'status_kode', 'dari_tanggal', 'sampai_tanggal', 'limit']))
+            : collect();
+
+        return view('letters.incoming', ['items' => $items]);
+    })->name('letters.incoming');
 });

@@ -233,17 +233,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R16 — Wrong age or unrelated rows
 - **Task:** T16
 - **Severity:** Medium
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U17 and U18: test midnight WIB, unread state, loops, and stable sorting.
-- **Expected Behavior:** Accurate UTC-to-WIB display, unread state separate from received, deterministic sort with ID tie-breaker.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U17 and U18: test `2026-12-26 17:30 UTC` (`27/12/2026 00:30 WIB`), `tanggal_surat` exclusion from global age, reopen pause subtraction, unread state (`null`), CC exclusion from `Tugas Saya`, cross-faculty isolation, WIB date filter boundaries, and rendered `/tugas-saya` + `/surat-masuk` Blade views.
+- **Expected Behavior:** Accurate UTC-to-WIB display, unread state separate from received, deterministic sort with ID tie-breaker, strict faculty/position isolation.
+- **Observed Behavior:** Both `InboxAndHistoryTest` cases passed as expected.
 - **Impact:** Misleading SLA aging or leaked rows across positions.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `LetterTiming` helper, `LetterInboxQuery` (scoped + WIB-to-UTC boundary conversion + `id` tie-breaker), `letters/tasks.blade.php`, and `letters/incoming.blade.php`.
+- **Regression Test:** `tests/Feature/Letter/InboxAndHistoryTest.php`
+- **Retest Evidence:** `php artisan test` -> `47 passed (309 assertions)` in `26.14s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-27 WIB).
 
 ## R17 — Clipped actions or missing fields
 - **Task:** T17

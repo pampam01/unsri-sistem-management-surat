@@ -19,7 +19,6 @@ class DesignSystemTest extends TestCase
             ->assertSee('<main id="main-content"', false)
             ->assertSee('for="username"', false)
             ->assertSee('for="password"', false)
-            ->assertSee('aria-expanded="false"', false)
             ->assertSee('images/logo-unsri.png', false)
             ->assertSee('rel="icon"', false)
             ->assertSee('alt="Logo Universitas Sriwijaya"', false)

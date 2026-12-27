@@ -71,7 +71,7 @@ class AuthController extends Controller
             ]);
         }
 
-        return redirect()->intended('/');
+        return redirect()->intended(route('letters.tasks'));
     }
 
     public function logout(Request $request): JsonResponse|RedirectResponse
