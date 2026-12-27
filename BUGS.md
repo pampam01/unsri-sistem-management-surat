@@ -143,17 +143,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R10 — Two agents process one pending request
 - **Task:** T10
 - **Severity:** Critical
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U04: race takeover against registration with synchronization barrier on separate MySQL connections.
-- **Expected Behavior:** Exactly one winner; losing request rejected cleanly with HTTP 409.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U04: takeover with mandatory reason, verify `versi` increment + `log_audit` entry; test missing reason, cross-faculty PPID, registered letter, stale version (`409`); simulate concurrent registration winning against takeover with separate MySQL PDO connections.
+- **Expected Behavior:** Exactly one winner; losing request rejected cleanly with HTTP 409; audit event recorded.
+- **Observed Behavior:** All 3 `PpidTakeoverConcurrencyTest` cases passed. Note: full multi-process OS barrier race remains to be exercised alongside `T11`/`T12`/`T32`.
 - **Impact:** Double handling or split custody prior to registration.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `VersionConflictException` (`409`), `log_audit` table + `AuditEvent`, and `TakeoverPendingLetter` locking `surat` with `lockForUpdate()` inside `DB::transaction(..., 3)`.
+- **Regression Test:** `tests/Feature/Letter/PpidTakeoverConcurrencyTest.php`
+- **Retest Evidence:** `php artisan test` -> `35 passed (209 assertions)` in `16.38s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-27 WIB).
 
 ## R11 — Duplicate local numbers
 - **Task:** T11
