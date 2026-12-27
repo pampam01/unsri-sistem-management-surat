@@ -293,17 +293,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R20 — Gaps reused or duplicate series
 - **Task:** T20
 - **Severity:** Critical
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** Exercise shared and separate AF series, failed requests, cancelled numbers, and year rollover.
-- **Expected Behavior:** Serial allocation without COUNT/MAX; cancelled numbers retained; clean year rollover.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** Allocate numbers across shared (`ALL`) and separate (`AF1`, `AF2`) series, roll over `2026` -> `2027`, cancel #2 with reason and allocate #3, double-cancel #2, freeze series and attempt allocation, and inject insert failure to verify rollback.
+- **Expected Behavior:** Serial allocation without COUNT/MAX; cancelled numbers retained and never reused; clean year rollover; frozen series rejected; failed transactions roll back cleanly.
+- **Observed Behavior:** All 3 `NumberAllocationTest` cases passed as expected.
 - **Impact:** Duplicate or legally invalid outgoing letter numbers.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `AllocateOfficialNumber` (serializes via `lockForUpdate()` on `seri_nomor`, non-null `ruang_lingkup_bidang`, leading-zero formatting, blocks `dibekukan`) and `CancelNumberAllocation` (mandatory reason, keeps `nomor_terakhir` unchanged, writes `AuditEvent`).
+- **Regression Test:** `tests/Feature/Numbering/NumberAllocationTest.php`
+- **Retest Evidence:** `php artisan test` -> `55 passed (378 assertions)` in `31.01s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-27 WIB).
 
 ## R21 — Inconsistent per-type controls
 - **Task:** T21
