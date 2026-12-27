@@ -8,6 +8,7 @@ use App\Models\LetterStatus;
 use App\Models\Position;
 use App\Models\Unit;
 use App\Models\User;
+use App\Queries\RecommendPpidQuery;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -105,15 +106,10 @@ class SubmitProgramLetter
                 throw new DomainException('Hanya operator prodi yang ditugaskan yang dapat meneruskan pengajuan ini.');
             }
 
-            $targetValid = Position::query()
-                ->whereKey($ppidTarget->id)
-                ->where('unit_id', $locked->fakultas_asal_id)
-                ->where('jenis_jabatan', 'ppid')
-                ->where('aktif', true)
-                ->exists();
+            $targetValid = (new RecommendPpidQuery)->isSelectablePpid($ppidTarget->id, (int) $locked->fakultas_asal_id);
 
             if (! $targetValid) {
-                throw new DomainException('Tujuan penerusan harus berupa jabatan PPID aktif pada fakultas yang sama.');
+                throw new DomainException('Tujuan penerusan harus berupa jabatan PPID aktif dengan petugas aktif pada fakultas yang sama.');
             }
 
             $locked->update([

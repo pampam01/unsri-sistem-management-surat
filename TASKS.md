@@ -16,7 +16,7 @@ Rules:
 | T06 | Design system | R06 · Low contrast or inaccessible controls | done | [tasks/T06.md](tasks/T06.md) |
 | T07 | Master data | R07 · P-10 collision or missing instructions | done | [tasks/T07.md](tasks/T07.md) |
 | T08 | Program submission | R08 · Origin spoofing or lost destination | done | [tasks/T08.md](tasks/T08.md) |
-| T09 | PPID recommendation | R09 · Incorrect ranking or forced assignment | pending | [tasks/T09.md](tasks/T09.md) |
+| T09 | PPID recommendation | R09 · Incorrect ranking or forced assignment | done | [tasks/T09.md](tasks/T09.md) |
 | T10 | Takeover | R10 · Two agents process one pending request | pending | [tasks/T10.md](tasks/T10.md) |
 | T11 | Archive registration | R11 · Duplicate local numbers | pending | [tasks/T11.md](tasks/T11.md) |
 | T12 | Transfer | R12 · Double click or stale holder | pending | [tasks/T12.md](tasks/T12.md) |

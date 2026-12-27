@@ -61,7 +61,25 @@ class ProgramSubmissionTest extends TestCase
         $this->kaprodiPos = Position::create(['unit_id' => $this->ti->id, 'nama' => 'Kaprodi TI', 'jenis_jabatan' => 'program_head']);
 
         $kaprodiRole = Role::create(['kode' => 'program_head', 'nama' => 'Kaprodi']);
+        $ppidRole = Role::create(['kode' => 'ppid', 'nama' => 'PPID']);
         $this->operatorRole = Role::create(['kode' => 'program_operator', 'nama' => 'Operator Prodi']);
+
+        $ppidFtEmp = Employee::create(['nama_lengkap' => 'PPID FT 1 Holder', 'aktif' => true]);
+        $ppidFeEmp = Employee::create(['nama_lengkap' => 'PPID FE 1 Holder', 'aktif' => true]);
+        Assignment::create([
+            'pegawai_id' => $ppidFtEmp->id,
+            'jabatan_id' => $this->ppidFtPos->id,
+            'peran_id' => $ppidRole->id,
+            'utama' => true,
+            'mulai_pada' => now('UTC')->subMonth(),
+        ]);
+        Assignment::create([
+            'pegawai_id' => $ppidFeEmp->id,
+            'jabatan_id' => $this->ppidFePos->id,
+            'peran_id' => $ppidRole->id,
+            'utama' => true,
+            'mulai_pada' => now('UTC')->subMonth(),
+        ]);
 
         $kaprodiEmp = Employee::create(['nama_lengkap' => 'Dr. Kaprodi TI', 'aktif' => true]);
         $this->kaprodiUser = User::create([

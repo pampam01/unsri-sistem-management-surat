@@ -128,17 +128,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R09 — Incorrect ranking or forced assignment
 - **Task:** T09
 - **Severity:** Medium
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U03: test PPID recommendation with ties, stale availability, non-recommended choice, and no active PPID.
-- **Expected Behavior:** Smallest queue recommended, oldest-idle tie-breaker, valid manual choice kept, inactive PPID rejected.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U03: query faculty with 0 active PPID; seed 3 active PPIDs (2 pending, 1 pending recent, 1 pending older) + 1 PPID without active assignment; attempt forwarding to vacant PPID and to valid non-recommended PPID.
+- **Expected Behavior:** Smallest queue recommended, oldest-idle tie-breaker, valid manual choice kept, inactive/vacant PPID rejected.
+- **Observed Behavior:** Both `PpidRecommendationTest` cases passed; caught and fixed `ProgramSubmissionTest` fixture that previously lacked active PPID assignment.
 - **Impact:** Unbalanced workload or routing to inactive officer.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `RecommendPpidQuery` (`listForFaculty` + `isSelectablePpid`) reused inside `SubmitProgramLetter::forwardToPpid()`.
+- **Regression Test:** `tests/Feature/Letter/PpidRecommendationTest.php`
+- **Retest Evidence:** `php artisan test` -> `32 passed (191 assertions)` in `14.00s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-27 WIB).
 
 ## R10 — Two agents process one pending request
 - **Task:** T10
