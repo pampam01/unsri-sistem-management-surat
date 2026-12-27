@@ -115,7 +115,7 @@ class DemoLocalSeeder extends Seeder
         $reg2 = $register->handle($surat2->id, $ppidUser, $ppidPos, 1, 'demo-reg-2', [], '2026');
         $transfer->handle($surat2->id, $ppidUser, $ppidPos, $ppidPos, $reg2['versi'], 'demo-hop-2', [], 'Menunggu tindak lanjut PPID.');
 
-        $this->command?->info("Akun demo siap: ppid_ft / password123 dan dekan_ft / password123");
+        $this->command?->info('Akun demo siap: ppid_ft / password123 dan dekan_ft / password123');
     }
 
     private function upsertUserWithPosition(string $username, string $fullName, Position $position, Role $role): User

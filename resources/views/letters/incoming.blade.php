@@ -5,7 +5,7 @@
     </div>
 
     <form method="GET" action="{{ route('letters.incoming') }}" class="surface-card mb-5 flex flex-wrap items-end gap-3 rounded-2xl p-4 sm:p-5">
-        <div class="min-w-[180px] flex-1">
+        <div class="min-w-45 flex-1">
             <label for="q" class="block text-xs font-semibold text-ink-muted">Cari nomor arsip, asal, atau perihal</label>
             <input id="q" name="q" type="search" value="{{ request('q') }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
         </div>

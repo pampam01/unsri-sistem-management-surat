@@ -29,7 +29,13 @@ class LetterInboxQuery
         }
 
         $query = LetterTransfer::query()
-            ->with(['surat.status:id,kode,nama', 'surat.sifat:id,kode,nama', 'pengirimJabatan:id,nama'])
+            ->with([
+                'surat.status:id,kode,nama',
+                'surat.sifat:id,kode,nama',
+                'surat.perpindahan.pengirimJabatan:id,nama',
+                'surat.perpindahan.penerimaJabatan:id,nama',
+                'pengirimJabatan:id,nama',
+            ])
             ->where('penerima_jabatan_id', $jabatan->id)
             ->whereNull('keluar_pada')
             ->whereHas('surat', function (Builder $s) use ($filters): void {

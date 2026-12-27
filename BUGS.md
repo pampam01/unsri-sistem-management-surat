@@ -248,17 +248,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R17 — Clipped actions or missing fields
 - **Task:** T17
 - **Severity:** Medium
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U16: open disposition dialog on mobile and desktop, scroll to bottom, toggle multiple instructions, cancel.
-- **Expected Behavior:** Dialog scrollable to last history entry, keyboard accessible, no writes on cancel.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U16: render `/tugas-saya` dialog, verify 19 instructions, only 4 selectable statuses (`in_progress` excluded), scrollable history (`overflow-y-auto`), zero writes on view/cancel, and valid `POST /surat/{surat}/kirim`.
+- **Expected Behavior:** Dialog scrollable to last history entry, keyboard accessible, no writes on cancel, atomic submission.
+- **Observed Behavior:** `DispositionDialogTest` passed as expected; manual visual check on `360`/`768`/`1440` px + `200%` zoom remains pending.
 - **Impact:** Unusable mobile workflow or accidental state mutation.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `disposition-dialog.blade.php` (full-height scrollable drawer, Escape/Batal close + focus restore), `TransferController`, `Letter::perpindahan()`, and real `Kirim` trigger in `letters/tasks.blade.php`.
+- **Regression Test:** `tests/Feature/Letter/DispositionDialogTest.php`
+- **Retest Evidence:** `php artisan test` -> `48 passed (329 assertions)` in `36.81s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-27 WIB).
 
 ## R18 — Partial files or accidental exposure
 - **Task:** T18

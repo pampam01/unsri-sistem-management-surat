@@ -5,6 +5,7 @@ namespace App\Models;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
@@ -132,5 +133,12 @@ class Letter extends Model
     public function status(): BelongsTo
     {
         return $this->belongsTo(LetterStatus::class, 'status_id');
+    }
+
+    public function perpindahan(): HasMany
+    {
+        return $this->hasMany(LetterTransfer::class, 'surat_id')
+            ->orderBy('diterima_pada')
+            ->orderBy('id');
     }
 }

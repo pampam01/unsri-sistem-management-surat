@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Letter\TransferController;
+use App\Models\DispositionInstruction;
+use App\Models\LetterStatus;
 use App\Models\Position;
 use App\Models\Unit;
 use App\Queries\LetterInboxQuery;
@@ -42,8 +45,19 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
             ? $query->tugasSaya($user, $position, $request->only(['q', 'status_kode', 'limit']))
             : collect();
 
-        return view('letters.tasks', ['items' => $items]);
+        $positions = Position::query()->with('unit:id,kode')->where('aktif', true)->orderBy('nama')->get(['id', 'unit_id', 'nama']);
+        $instructions = DispositionInstruction::query()->aktif()->orderBy('urutan')->get(['id', 'nama']);
+        $statuses = LetterStatus::query()->aktif()->where('bisa_dipilih_kirim', true)->orderBy('urutan')->get(['id', 'kode', 'nama']);
+
+        return view('letters.tasks', [
+            'items' => $items,
+            'positions' => $positions,
+            'instructions' => $instructions,
+            'statuses' => $statuses,
+        ]);
     })->name('letters.tasks');
+
+    Route::post('/surat/{surat}/kirim', [TransferController::class, 'store'])->name('letters.transfer');
 
     Route::get('/surat-masuk', function (Request $request, LetterInboxQuery $query) {
         $user = $request->user();
