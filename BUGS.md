@@ -338,17 +338,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R23 — Unfinished request marked complete
 - **Task:** T23
 - **Severity:** High
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U12: complete with and without `requires_reply`, and with missing completion note.
-- **Expected Behavior:** Note always required; final reply and outgoing record required only when `requires_reply` is true.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U12: attempt completion with empty note (both modes), attempt `butuh_balasan = true` without final reply/outgoing record, complete `butuh_balasan = false` without attachment, complete `butuh_balasan = true` after `UploadFinalReply` + replay, and race stale `TransferLetter` against committed `CompleteLetter`.
+- **Expected Behavior:** Note always required; final reply and linked `surat_keluar` required only when `butuh_balasan` is true; global age stops at `selesai_pada`; stale send rejected with HTTP 409.
+- **Observed Behavior:** Both `CompletionTest` cases passed after fixing `LetterTiming::umurGlobalDetik()` call name.
 - **Impact:** Premature closure of letters requiring official response.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `CompleteLetter` action (`lockForUpdate()` on `surat` & open `perpindahan_surat`, idempotency key `selesai_surat`, mandatory note, final reply/`surat_keluar` check for `butuh_balasan`, `selesai_pada`, `AuditEvent`).
+- **Regression Test:** `tests/Feature/Letter/CompletionTest.php`
+- **Retest Evidence:** `php artisan test tests/Feature/Letter/CompletionTest.php` -> `2 passed (13 assertions)` in `9.24s`; prior full suite `59 passed` (same run); `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-27 WIB).
 
 ## R24 — Stale public file or lost elapsed time
 - **Task:** T24
