@@ -278,17 +278,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R19 — Old approvals reused after edit
 - **Task:** T19
 - **Severity:** High
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U11: revise draft after initials PDF upload; attempt unauthorized upload per stage.
-- **Expected Behavior:** Prior versions preserved; re-validation required after change; role checks enforced per stage.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U11: upload DOCX draft -> upload PDF initials -> revise DOCX draft -> attempt final PDF upload -> verify blocked -> re-initial referencing draft v2 -> upload final PDF; test missing draft, unauthorized role per stage, and wrong extension.
+- **Expected Behavior:** Prior versions preserved; re-validation required (`perlu_paraf_ulang`) after draft revision; role and file-extension checks enforced per stage.
+- **Observed Behavior:** Both `DraftAndInitialsTest` cases passed as expected.
 - **Impact:** Signing unreviewed revisions.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `tahap_balasan` & `versi_paraf_mengacu_id` columns on `surat` + `UploadReplyStage` action (permission checks, extension rules, draft revision invalidation, audited `versi` increment, orphan cleanup on outer DB failure).
+- **Regression Test:** `tests/Feature/Document/DraftAndInitialsTest.php`
+- **Retest Evidence:** `php artisan test` -> `52 passed (359 assertions)` in `39.03s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-27 WIB).
 
 ## R20 — Gaps reused or duplicate series
 - **Task:** T20

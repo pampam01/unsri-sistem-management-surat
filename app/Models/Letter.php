@@ -20,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $klasifikasi_id
  * @property int $status_id
  * @property string $tahap_pra_registrasi
+ * @property string|null $tahap_balasan
+ * @property int|null $versi_paraf_mengacu_id
  * @property bool $perlu_penugasan_operator
  * @property int $versi
  * @property CarbonInterface|null $tanggal_surat
@@ -37,6 +39,14 @@ class Letter extends Model
     public const TAHAP_MENUNGGU_PPID = 'menunggu_ppid';
 
     public const TAHAP_TERDAFTAR = 'terdaftar';
+
+    public const BALASAN_KONSEP = 'konsep';
+
+    public const BALASAN_PARAF = 'paraf';
+
+    public const BALASAN_PERLU_PARAF_ULANG = 'perlu_paraf_ulang';
+
+    public const BALASAN_FINAL = 'final';
 
     protected $table = 'surat';
 
@@ -64,6 +74,8 @@ class Letter extends Model
         'catatan_awal',
         'butuh_balasan',
         'tahap_pra_registrasi',
+        'tahap_balasan',
+        'versi_paraf_mengacu_id',
         'perlu_penugasan_operator',
         'versi',
         'selesai_pada',
@@ -133,6 +145,16 @@ class Letter extends Model
     public function status(): BelongsTo
     {
         return $this->belongsTo(LetterStatus::class, 'status_id');
+    }
+
+    public function versiParafMengacu(): BelongsTo
+    {
+        return $this->belongsTo(DocumentVersion::class, 'versi_paraf_mengacu_id');
+    }
+
+    public function dokumen(): HasMany
+    {
+        return $this->hasMany(Document::class, 'surat_id')->orderBy('id');
     }
 
     public function perpindahan(): HasMany
