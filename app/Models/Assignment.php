@@ -7,6 +7,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $id
+ * @property int $pegawai_id
+ * @property int $jabatan_id
+ * @property int $peran_id
+ * @property bool $utama
+ */
 class Assignment extends Model
 {
     protected $table = 'penugasan';

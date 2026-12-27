@@ -113,17 +113,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R08 — Origin spoofing or lost destination
 - **Task:** T08
 - **Severity:** High
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U02: Kaprodi submits to own operator; submit with spoofed origin fields; submit when no operator is assigned.
-- **Expected Behavior:** Origin/faculty/prodi/operator auto-filled from assignment; initial destination preserved; missing operator keeps recoverable draft.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U02: Kaprodi submits with 2 active operators (secondary older, primary newer); verify origin/faculty/prodi/sender/primary operator auto-filled from DB, `tanggal_surat` kept separate from `diajukan_pada`, cross-faculty PPID forward rejected, same-faculty PPID forward preserves locked fields; submit with zero active operators.
+- **Expected Behavior:** Origin/faculty/prodi/operator auto-filled from assignment; initial destination preserved; missing operator keeps recoverable draft; real document date separate from UTC global age timestamp.
+- **Observed Behavior:** Both `ProgramSubmissionTest` cases passed as expected.
 - **Impact:** Forged provenance or lost incoming request.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `surat` table (`tanggal_surat` separated from `diajukan_pada`/`diterima_awal_pada`), `Letter` model, and `SubmitProgramLetter` action deriving provenance strictly from active DB assignments.
+- **Regression Test:** `tests/Feature/Letter/ProgramSubmissionTest.php`
+- **Retest Evidence:** `php artisan test` -> `30 passed (182 assertions)` in `55.43s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-27 WIB).
 
 ## R09 — Incorrect ranking or forced assignment
 - **Task:** T09

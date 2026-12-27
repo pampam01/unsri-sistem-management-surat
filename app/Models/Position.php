@@ -7,6 +7,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use InvalidArgumentException;
 
+/**
+ * @property int $id
+ * @property int $unit_id
+ * @property int|null $atasan_jabatan_id
+ * @property string|null $kode
+ * @property string $nama
+ * @property string $jenis_jabatan
+ * @property string|null $ruang_lingkup_bidang
+ * @property bool $aktif
+ */
 class Position extends Model
 {
     protected $table = 'jabatan';

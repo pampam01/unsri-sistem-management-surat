@@ -7,6 +7,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use InvalidArgumentException;
 
+/**
+ * @property int $id
+ * @property int|null $induk_id
+ * @property string $jenis
+ * @property string $kode
+ * @property string $nama
+ * @property bool $aktif
+ */
 class Unit extends Model
 {
     public const JENIS_FAKULTAS = 'fakultas';
