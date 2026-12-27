@@ -323,17 +323,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R22 — Duplicate registration on repeated upload
 - **Task:** T22
 - **Severity:** High
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U11: upload final reply repeatedly for the same letter.
-- **Expected Behavior:** One linked outgoing reply record, correct final version, no reallocated number.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U11: upload draft -> initials -> final v1 -> final v2; verify single `surat_keluar` and single `alokasi_nomor`, `versi_final_id` updated to v2, 4 total files (no duplicates); revise draft to trigger `perlu_paraf_ulang` and verify next final upload blocked.
+- **Expected Behavior:** One linked outgoing reply record, correct final version, no reallocated number, zero copied files.
+- **Observed Behavior:** `FinalReplyTest` passed as expected.
 - **Impact:** Duplicate outgoing register entries for one reply.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `UploadFinalReply` action reusing `UploadReplyStage` and `AllocateOfficialNumber`, leveraging `uq_surat_keluar_surat_asal` with `lockForUpdate()`, plus allowing direct final PDF revision in `UploadReplyStage` when `tahap_balasan` is `paraf` or `final` and draft still matches.
+- **Regression Test:** `tests/Feature/Document/FinalReplyTest.php`
+- **Retest Evidence:** `php artisan test` -> `58 passed (491 assertions)` in `33.26s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-27 WIB).
 
 ## R23 — Unfinished request marked complete
 - **Task:** T23

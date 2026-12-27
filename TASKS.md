@@ -29,7 +29,7 @@ Rules:
 | T19 | Draft and initials | R19 · Old approvals reused after edit | done | [tasks/T19.md](tasks/T19.md) |
 | T20 | Number allocation | R20 · Gaps reused or duplicate series | done | [tasks/T20.md](tasks/T20.md) |
 | T21 | Outgoing register | R21 · Inconsistent per-type controls | done | [tasks/T21.md](tasks/T21.md) |
-| T22 | Final reply | R22 · Duplicate registration on repeated upload | pending | [tasks/T22.md](tasks/T22.md) |
+| T22 | Final reply | R22 · Duplicate registration on repeated upload | done | [tasks/T22.md](tasks/T22.md) |
 | T23 | Completion | R23 · Unfinished request marked complete | pending | [tasks/T23.md](tasks/T23.md) |
 | T24 | Reopening | R24 · Stale public file or lost elapsed time | pending | [tasks/T24.md](tasks/T24.md) |
 | T25 | Tracking | R25 · Ambiguous number or recipient disclosure | pending | [tasks/T25.md](tasks/T25.md) |

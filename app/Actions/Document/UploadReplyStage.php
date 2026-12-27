@@ -68,7 +68,8 @@ class UploadReplyStage
         }
 
         if ($tahap === Document::JENIS_FINAL) {
-            if ($snapshot->tahap_balasan !== Letter::BALASAN_PARAF || $latestDraftId === null || $snapshot->versi_paraf_mengacu_id !== $latestDraftId) {
+            $bolehFinal = in_array($snapshot->tahap_balasan, [Letter::BALASAN_PARAF, Letter::BALASAN_FINAL], true);
+            if (! $bolehFinal || $latestDraftId === null || $snapshot->versi_paraf_mengacu_id !== $latestDraftId) {
                 throw new DomainException('Balasan final hanya dapat diunggah setelah paraf terbaru untuk konsep saat ini.');
             }
         }
