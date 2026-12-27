@@ -173,17 +173,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R12 — Double click or stale holder
 - **Task:** T12
 - **Severity:** Critical
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U08: race send against complete on one letter; inject failure after closing prior transfer.
-- **Expected Behavior:** Exactly one succeeds; failure rolls back fully; no duplicate notifications.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U08: attempt second open `perpindahan_surat` insert directly; execute atomic transfer with multi-select instructions + exact replay + mutated replay (`409`) + non-holder rejection; inject `RuntimeException` inside `LetterTransfer::creating` right after closing prior transfer.
+- **Expected Behavior:** At most one open holder enforced by MySQL; replay returns original result without duplicate rows; failure rolls back fully keeping prior holder open.
+- **Observed Behavior:** All 3 `TransferConcurrencyTest` cases passed as expected. Full `send` vs `complete` dual-process race completes once `CompleteLetter` (`T23`) exists.
 - **Impact:** Zero or multiple active holders.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `perpindahan_surat` stored generated column `surat_terbuka_id` (`uq_perpindahan_surat_terbuka`), `perpindahan_instruksi`, and atomic `TransferLetter` action closing prior custody before inserting successor inside `DB::transaction(..., 3)`.
+- **Regression Test:** `tests/Feature/Letter/TransferConcurrencyTest.php`
+- **Retest Evidence:** `php artisan test` -> `40 passed (261 assertions)` in `23.46s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-27 WIB).
 
 ## R13 — Repeated registration on return
 - **Task:** T13
