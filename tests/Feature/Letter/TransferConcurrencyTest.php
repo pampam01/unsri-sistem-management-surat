@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Letter;
 
+use App\Actions\Letter\RegisterFacultyArchive;
 use App\Actions\Letter\TransferLetter;
 use App\Exceptions\VersionConflictException;
 use App\Models\Assignment;
@@ -67,9 +68,14 @@ class TransferConcurrencyTest extends TestCase
             'nama_pengirim' => 'Pengirim Uji',
             'diajukan_pada' => now('UTC'),
             'perihal' => 'Surat Transfer Uji',
-            'tahap_pra_registrasi' => Letter::TAHAP_TERDAFTAR,
+            'tahap_pra_registrasi' => Letter::TAHAP_MENUNGGU_PPID,
             'versi' => 1,
         ]);
+
+        (new RegisterFacultyArchive)->handle($this->letter->id, $this->ppidUser, $this->ppidPos, 1, 'setup-reg-t12', [], '2026');
+        $this->letter->refresh();
+        // Keep setup version clean at 1 for test assertions below.
+        $this->letter->update(['versi' => 1]);
     }
 
     public function test_mysql_generated_column_prevents_two_open_holders_for_same_letter(): void

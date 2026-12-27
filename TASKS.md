@@ -20,7 +20,7 @@ Rules:
 | T10 | Takeover | R10 · Two agents process one pending request | done | [tasks/T10.md](tasks/T10.md) |
 | T11 | Archive registration | R11 · Duplicate local numbers | done | [tasks/T11.md](tasks/T11.md) |
 | T12 | Transfer | R12 · Double click or stale holder | done | [tasks/T12.md](tasks/T12.md) |
-| T13 | Interfaculty routing | R13 · Repeated registration on return | pending | [tasks/T13.md](tasks/T13.md) |
+| T13 | Interfaculty routing | R13 · Repeated registration on return | done | [tasks/T13.md](tasks/T13.md) |
 | T14 | Return | R14 · Lost history or invalid previous position | pending | [tasks/T14.md](tasks/T14.md) |
 | T15 | Copies | R15 · Duplicate recipients or unintended control | pending | [tasks/T15.md](tasks/T15.md) |
 | T16 | Inbox and history | R16 · Wrong age or unrelated rows | pending | [tasks/T16.md](tasks/T16.md) |

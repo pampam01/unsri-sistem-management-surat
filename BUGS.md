@@ -188,17 +188,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R13 — Repeated registration on return
 - **Task:** T13
 - **Severity:** High
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U05: route FT -> FE -> FT on one letter.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U05: register in FT; attempt direct FT -> Dekan FE (rejected); route FT PPID -> FE PPID -> FE archive -> Dekan FE -> Dekan FT directly.
 - **Expected Behavior:** Two local archives, one global ID, direct return to FT, all custody intervals preserved.
-- **Observed Behavior:** Not yet tested.
+- **Observed Behavior:** `InterfacultyRoutingTest` passed; caught and fixed `TransferConcurrencyTest` fixture missing FT archive row.
 - **Impact:** Split letter identity across faculties.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `TransferLetter` checks `registrasi_fakultas` for target faculty (resolving `prodi` to `induk_id`), requiring `ppid` entry when unregistered and allowing direct routing when registered.
+- **Regression Test:** `tests/Feature/Letter/InterfacultyRoutingTest.php`
+- **Retest Evidence:** `php artisan test` -> `41 passed (269 assertions)` in `21.18s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-27 WIB).
 
 ## R14 — Lost history or invalid previous position
 - **Task:** T14
