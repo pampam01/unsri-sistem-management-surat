@@ -1,7 +1,14 @@
 <x-layout.app title="Surat Masuk">
-    <div class="mb-6">
-        <h1 class="text-2xl font-semibold tracking-tight text-ink">Surat Masuk</h1>
-        <p class="mt-1 text-sm text-ink-muted">Arsip surat masuk terdaftar pada fakultas yang Anda akses (waktu ditampilkan WIB).</p>
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-semibold tracking-tight text-ink">Surat Masuk</h1>
+            <p class="mt-1 text-sm text-ink-muted">Arsip surat masuk terdaftar pada fakultas yang Anda akses (waktu ditampilkan WIB).</p>
+        </div>
+        @if (auth()->user()?->jabatanAktif?->jenis_jabatan === 'ppid')
+            <a href="{{ route('letters.create') }}" class="btn-gold inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-ink no-underline">
+                + Registrasi Surat
+            </a>
+        @endif
     </div>
 
     <form method="GET" action="{{ route('letters.incoming') }}" class="surface-card mb-5 flex flex-wrap items-end gap-3 rounded-2xl p-4 sm:p-5">
@@ -57,12 +64,26 @@
                                 <x-status-badge :status="$surat?->status?->kode ?? 'in_progress'" />
                             </td>
                             <td class="px-5 py-4 text-right">
-                                <a
-                                    href="{{ route('documents.index', ['surat' => $reg->surat_id]) }}"
-                                    class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-3.5 text-sm font-medium text-ink no-underline"
-                                >
-                                    Dokumen
-                                </a>
+                                <div class="inline-flex flex-wrap justify-end gap-2">
+                                    <a
+                                        href="{{ route('letters.show', ['surat' => $reg->surat_id]) }}"
+                                        class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-ink no-underline"
+                                    >
+                                        Detail
+                                    </a>
+                                    <a
+                                        href="{{ route('documents.index', ['surat' => $reg->surat_id]) }}"
+                                        class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-ink no-underline"
+                                    >
+                                        Dokumen
+                                    </a>
+                                    <a
+                                        href="{{ route('reports.disposition.print', ['surat' => $reg->surat_id]) }}"
+                                        class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-ink no-underline"
+                                    >
+                                        Cetak
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                     @endforeach

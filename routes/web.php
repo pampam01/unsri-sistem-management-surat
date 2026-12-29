@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\DocumentUploadController;
+use App\Http\Controllers\Letter\LetterWorkflowController;
 use App\Http\Controllers\Letter\TransferController;
 use App\Http\Controllers\PublicTrackingController;
 use App\Http\Controllers\ReportController;
@@ -17,9 +18,9 @@ use App\Queries\LetterInboxQuery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', [PublicTrackingController::class, 'index'])
+    ->middleware('throttle:30,1')
+    ->name('home');
 
 Route::get('/login', function (Request $request) {
     if ($request->expectsJson()) {
@@ -84,6 +85,14 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
     })->name('letters.tasks');
 
     Route::post('/surat/{surat}/kirim', [TransferController::class, 'store'])->name('letters.transfer');
+
+    Route::get('/surat-masuk/baru', [LetterWorkflowController::class, 'create'])->name('letters.create');
+    Route::post('/surat-masuk/baru', [LetterWorkflowController::class, 'store'])->name('letters.store');
+    Route::get('/surat/{surat}/detail', [LetterWorkflowController::class, 'show'])->name('letters.show');
+    Route::post('/surat/{surat}/koreksi', [LetterWorkflowController::class, 'correct'])->name('letters.correct');
+    Route::post('/surat/{surat}/selesai', [LetterWorkflowController::class, 'complete'])->name('letters.complete');
+    Route::post('/surat/{surat}/buka-kembali', [LetterWorkflowController::class, 'reopen'])->name('letters.reopen');
+    Route::post('/surat/{surat}/token-qr', [LetterWorkflowController::class, 'rotateQr'])->name('letters.rotate-qr');
 
     Route::get('/surat/{surat}/dokumen', [DocumentUploadController::class, 'index'])->name('documents.index');
     Route::post('/surat/{surat}/dokumen', [DocumentUploadController::class, 'store'])->name('documents.store');

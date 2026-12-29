@@ -19,7 +19,7 @@
     @endif
 
     <form method="GET" action="{{ route('letters.tasks') }}" class="surface-card mb-5 flex flex-wrap items-end gap-3 rounded-2xl p-4 sm:p-5">
-        <div class="min-w-[200px] flex-1">
+        <div class="min-w-50 flex-1">
             <label for="q" class="block text-xs font-semibold text-ink-muted">Cari perihal atau nomor asal</label>
             <input id="q" name="q" type="search" value="{{ request('q') }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
         </div>
@@ -68,10 +68,16 @@
                                 <x-status-badge :status="$surat?->status?->kode ?? 'in_progress'" />
                             </td>
                             <td class="px-5 py-4 text-right">
-                                <div class="inline-flex items-center gap-2">
+                                <div class="inline-flex flex-wrap justify-end items-center gap-2">
+                                    <a
+                                        href="{{ route('letters.show', ['surat' => $surat->id]) }}"
+                                        class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-ink no-underline"
+                                    >
+                                        Detail
+                                    </a>
                                     <a
                                         href="{{ route('documents.index', ['surat' => $surat->id]) }}"
-                                        class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-3.5 text-sm font-medium text-ink no-underline"
+                                        class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-ink no-underline"
                                     >
                                         Dokumen
                                     </a>
