@@ -68,13 +68,21 @@
                                 <x-status-badge :status="$surat?->status?->kode ?? 'in_progress'" />
                             </td>
                             <td class="px-5 py-4 text-right">
-                                <x-button
-                                    type="button"
-                                    variant="secondary"
-                                    data-open-dialog="dialog-kirim-{{ $surat->id }}"
-                                >
-                                    Kirim
-                                </x-button>
+                                <div class="inline-flex items-center gap-2">
+                                    <a
+                                        href="{{ route('documents.index', ['surat' => $surat->id]) }}"
+                                        class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-3.5 text-sm font-medium text-ink no-underline"
+                                    >
+                                        Dokumen
+                                    </a>
+                                    <x-button
+                                        type="button"
+                                        variant="secondary"
+                                        data-open-dialog="dialog-kirim-{{ $surat->id }}"
+                                    >
+                                        Kirim
+                                    </x-button>
+                                </div>
                             </td>
                         </tr>
                     @endforeach

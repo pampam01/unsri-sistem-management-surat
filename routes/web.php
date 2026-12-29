@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DocumentDownloadController;
+use App\Http\Controllers\DocumentUploadController;
 use App\Http\Controllers\Letter\TransferController;
 use App\Http\Controllers\PublicTrackingController;
 use App\Http\Controllers\ReportController;
@@ -84,6 +85,8 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
 
     Route::post('/surat/{surat}/kirim', [TransferController::class, 'store'])->name('letters.transfer');
 
+    Route::get('/surat/{surat}/dokumen', [DocumentUploadController::class, 'index'])->name('documents.index');
+    Route::post('/surat/{surat}/dokumen', [DocumentUploadController::class, 'store'])->name('documents.store');
     Route::get('/dokumen/versi/{versi}', [DocumentDownloadController::class, 'show'])->name('documents.download');
 
     Route::get('/surat-masuk', function (Request $request, LetterInboxQuery $query) {

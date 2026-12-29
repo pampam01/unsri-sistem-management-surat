@@ -39,4 +39,4 @@ Rules:
 | T29 | Reports | R29 · Export leakage or excessive memory | done | [tasks/T29.md](tasks/T29.md) |
 | T30 | Legacy import | R30 · Mismatched counts or missing files | done | [tasks/T30.md](tasks/T30.md) |
 | T31 | Performance | R31 · Slow tabs or N+1 queries | done | [tasks/T31.md](tasks/T31.md) |
-| T32 | Release rehearsal | R32 · Undetected regression or unrecoverable deployment | pending | [tasks/T32.md](tasks/T32.md) |
+| T32 | Release rehearsal | R32 · Undetected regression or unrecoverable deployment | done | [tasks/T32.md](tasks/T32.md) |

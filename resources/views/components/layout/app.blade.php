@@ -98,6 +98,19 @@
                         </li>
                         <li>
                             <a
+                                href="{{ route('outgoing.index') }}"
+                                @if (request()->routeIs('outgoing.*')) aria-current="page" @endif
+                                @class([
+                                    'flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-ink no-underline transition-all duration-150',
+                                    'nav-item-active border-l-4 border-primary' => request()->routeIs('outgoing.*'),
+                                    'border border-transparent hover:bg-active-surface/60' => ! request()->routeIs('outgoing.*'),
+                                ])
+                            >
+                                <span>Surat Keluar</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a
                                 href="{{ route('reports.recap') }}"
                                 @if (request()->routeIs('reports.*')) aria-current="page" @endif
                                 @class([
@@ -107,6 +120,19 @@
                                 ])
                             >
                                 <span>Rekap Bulanan</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a
+                                href="{{ route('tracking.index') }}"
+                                @if (request()->routeIs('tracking.*')) aria-current="page" @endif
+                                @class([
+                                    'flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-ink no-underline transition-all duration-150',
+                                    'nav-item-active border-l-4 border-primary' => request()->routeIs('tracking.*'),
+                                    'border border-transparent hover:bg-active-surface/60' => ! request()->routeIs('tracking.*'),
+                                ])
+                            >
+                                <span>Lacak Publik</span>
                             </a>
                         </li>
                     </ul>

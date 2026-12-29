@@ -42,6 +42,7 @@
                         <th class="px-5 py-3.5">Tgl. Surat</th>
                         <th class="px-5 py-3.5">Terdaftar (WIB)</th>
                         <th class="px-5 py-3.5">Status</th>
+                        <th class="px-5 py-3.5 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border/60 bg-panel">
@@ -54,6 +55,14 @@
                             <td class="px-5 py-4 tabular-nums text-ink-muted">{{ \App\Support\LetterTiming::formatWib($reg->terdaftar_pada) }}</td>
                             <td class="px-5 py-4">
                                 <x-status-badge :status="$surat?->status?->kode ?? 'in_progress'" />
+                            </td>
+                            <td class="px-5 py-4 text-right">
+                                <a
+                                    href="{{ route('documents.index', ['surat' => $reg->surat_id]) }}"
+                                    class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-3.5 text-sm font-medium text-ink no-underline"
+                                >
+                                    Dokumen
+                                </a>
                             </td>
                         </tr>
                     @endforeach

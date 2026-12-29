@@ -12,6 +12,7 @@ use App\Models\NumberSeries;
 use App\Models\Position;
 use App\Models\Unit;
 use App\Models\User;
+use App\Queries\DashboardSummaryQuery;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -208,6 +209,10 @@ class RegisterFacultyArchive
                 'data_sesudah_json' => $result,
                 'terjadi_pada' => now('UTC'),
             ]);
+
+            DB::afterCommit(static function () use ($fakultasId): void {
+                DashboardSummaryQuery::invalidateUnit($fakultasId);
+            });
 
             return $result;
         }, 3);

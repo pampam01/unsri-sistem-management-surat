@@ -11,6 +11,7 @@ use App\Models\OutgoingLetter;
 use App\Models\Position;
 use App\Models\Unit;
 use App\Models\User;
+use App\Queries\DashboardSummaryQuery;
 use DomainException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -146,6 +147,11 @@ class UploadFinalReply
                 ],
                 'terjadi_pada' => now('UTC'),
             ]);
+
+            $fakultasIdOut = $fakultas->id;
+            DB::afterCommit(static function () use ($fakultasIdOut): void {
+                DashboardSummaryQuery::invalidateUnit($fakultasIdOut);
+            });
 
             return [
                 'versi' => $versi,

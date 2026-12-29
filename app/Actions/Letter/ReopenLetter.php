@@ -13,6 +13,7 @@ use App\Models\LetterTransfer;
 use App\Models\Position;
 use App\Models\StatusHistory;
 use App\Models\User;
+use App\Queries\DashboardSummaryQuery;
 use DomainException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -161,7 +162,6 @@ class ReopenLetter
                 'penerima_jabatan_id' => $targetJabatan->id,
                 'aktor_user_id' => $aktor->id,
                 'jenis_aksi' => 'buka_kembali',
-                'status_sesudah_id' => $inProgressStatus->id,
                 'catatan' => $alasanBersih,
                 'diterima_pada' => $now,
             ]);
@@ -220,6 +220,11 @@ class ReopenLetter
                     'hasil_json' => $result,
                 ]);
             }
+
+            $targetJabatanId = $targetJabatan->id;
+            DB::afterCommit(static function () use ($targetJabatanId): void {
+                DashboardSummaryQuery::invalidatePositionFaculty($targetJabatanId);
+            });
 
             return $result;
         }, 3);

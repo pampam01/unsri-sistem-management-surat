@@ -473,14 +473,14 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R32 — Undetected regression or unrecoverable deployment
 - **Task:** T32
 - **Severity:** Critical
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** Execute U01–U18, restore backup (DB + files), verify rollback, and rehearse worker restart.
-- **Expected Behavior:** All acceptance tests pass; backup restore and rollback succeed.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, databases `esurat_unsri` & `esurat_unsri_testing`
+- **Anonymized Reproduction:** Execute full PHPUnit acceptance suite (`U01`–`U18`), Pint style check, production Vite build, `queue:restart`, `migrate:status`, and `mysqldump` backup + restore rehearsal into `esurat_unsri_testing`.
+- **Expected Behavior:** All acceptance tests pass; production assets within budgets; backup restore and rollback documented and verified; zero unresolved critical/high bugs.
+- **Observed Behavior:** All checks passed cleanly: `73 passed (661 assertions)`, Pint passed, Vite build within budgets (`13.72 kB` CSS / `23.90 kB` JS gzip), `38/38` tables restored cleanly. Note: 8 explicit `UNVERIFIED` items remain documented in `docs/recovery-runbook.md` (PHP 8.4/MySQL 8.4 LTS target CI, antivirus, live WA gateway, 6 legacy SOP matrices, 100k/500k load test, live legacy DB dump, manual visual checks, multi-process stress test).
 - **Impact:** Unrecoverable production incident or silent regression.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** Cleaned `ReopenLetter` unused key, completed post-commit dashboard cache invalidation hooks across `RegisterFacultyArchive`, `ReopenLetter`, and `UploadFinalReply`, and added `docs/recovery-runbook.md`.
+- **Regression Test:** Full suite (`73 passed, 661 assertions`) + `mysqldump`/restore rehearsal
+- **Retest Evidence:** `php artisan test` -> `73 passed (661 assertions)` in `70.63s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}`; `npm run build` -> `built in 3.62s` (2026-12-30 WIB).
