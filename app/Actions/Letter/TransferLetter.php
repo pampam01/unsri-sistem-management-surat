@@ -13,6 +13,7 @@ use App\Models\LetterTransfer;
 use App\Models\Position;
 use App\Models\Unit;
 use App\Models\User;
+use App\Queries\DashboardSummaryQuery;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -255,6 +256,13 @@ class TransferLetter
                 'data_sesudah_json' => $result,
                 'terjadi_pada' => $now,
             ]);
+
+            $pengirimId = $jabatanAktor->id;
+            $penerimaId = $jabatanPenerima->id;
+            DB::afterCommit(static function () use ($pengirimId, $penerimaId): void {
+                DashboardSummaryQuery::invalidatePositionFaculty($pengirimId);
+                DashboardSummaryQuery::invalidatePositionFaculty($penerimaId);
+            });
 
             return $result;
         }, 3);

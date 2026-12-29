@@ -413,17 +413,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R28 — Wrong totals or cross-unit cached data
 - **Task:** T28
 - **Severity:** High
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U17: compare dashboard totals against seeded records after role switching and transfer.
-- **Expected Behavior:** Totals match access scope exactly; caches properly scoped and invalidated.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U17: seed FT and FE letters plus active/cancelled FT outgoing letter; warm caches for FT and FE; render `/dashboard` for FT (verify no FE bleed); transfer FT letter to Dekan FT and complete it (verify live cache invalidation); revoke Dekan assignment and verify warm cache is never served.
+- **Expected Behavior:** Totals match access scope exactly; caches properly scoped by `(user_id, jabatan_id, unit_id, role_hash, versi_akses)` and invalidated post-commit; never trust cache for permissions.
+- **Observed Behavior:** `DashboardScopeTest` passed on first run.
 - **Impact:** Leaked counts across faculties or stale management reports.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `DashboardSummaryQuery` (live permission check before cache read, WIB→UTC boundary counts, real aggregates, UUID version invalidation key), post-commit invalidation hooks in `TransferLetter` & `CompleteLetter`, `resources/views/dashboard.blade.php`, `/dashboard` route, and sidebar nav link.
+- **Regression Test:** `tests/Feature/Dashboard/DashboardScopeTest.php`
+- **Retest Evidence:** `php artisan test` -> `69 passed (595 assertions)` in `75.42s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-29 WIB).
 
 ## R29 — Export leakage or excessive memory
 - **Task:** T29

@@ -11,6 +11,7 @@ use App\Models\LetterTransfer;
 use App\Models\OutgoingLetter;
 use App\Models\Position;
 use App\Models\User;
+use App\Queries\DashboardSummaryQuery;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -166,6 +167,11 @@ class CompleteLetter
                 'hash_payload' => $payloadHash,
                 'hasil_json' => $result,
             ]);
+
+            $aktorJabatanId = $jabatanAktor->id;
+            DB::afterCommit(static function () use ($aktorJabatanId): void {
+                DashboardSummaryQuery::invalidatePositionFaculty($aktorJabatanId);
+            });
 
             return $result;
         }, 3);

@@ -10,6 +10,7 @@ use App\Models\OutboxMessage;
 use App\Models\OutgoingLetter;
 use App\Models\Position;
 use App\Models\Unit;
+use App\Queries\DashboardSummaryQuery;
 use App\Queries\LetterInboxQuery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +52,15 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
             'jabatan_aktif_id' => $user->jabatan_aktif_id,
         ]);
     })->name('me');
+
+    Route::get('/dashboard', function (Request $request, DashboardSummaryQuery $query) {
+        $user = $request->user();
+        $position = $user->jabatan_aktif_id !== null ? Position::query()->find($user->jabatan_aktif_id) : null;
+
+        return view('dashboard', [
+            'summary' => $query->summary($user, $position),
+        ]);
+    })->name('dashboard');
 
     Route::get('/tugas-saya', function (Request $request, LetterInboxQuery $query) {
         $user = $request->user();

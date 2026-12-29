@@ -59,6 +59,19 @@
                     <ul class="space-y-1.5">
                         <li>
                             <a
+                                href="{{ route('dashboard') }}"
+                                @if (request()->routeIs('dashboard')) aria-current="page" @endif
+                                @class([
+                                    'flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-ink no-underline transition-all duration-150',
+                                    'nav-item-active border-l-4 border-primary' => request()->routeIs('dashboard'),
+                                    'border border-transparent hover:bg-active-surface/60' => ! request()->routeIs('dashboard'),
+                                ])
+                            >
+                                <span>Ringkasan</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a
                                 href="{{ route('letters.tasks') }}"
                                 @if (request()->routeIs('letters.tasks')) aria-current="page" @endif
                                 @class([
