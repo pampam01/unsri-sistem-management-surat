@@ -368,17 +368,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R25 — Ambiguous number or recipient disclosure
 - **Task:** T25
 - **Severity:** Critical
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U13: test ambiguous letter numbers, invalid/revoked/rotated QR tokens, confidential letters, and public-only results.
-- **Expected Behavior:** Ambiguous lookup prompts faculty/year or QR; revoked QR fails; drafts/notes/contacts never exposed publicly.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U13: look up shared `nomor_asal` across FT and FE (ambiguous prompt), disambiguate with faculty+year (verify zero internal notes/contacts/names leaked), issue QR token (verify only SHA-256 hash stored), download public final PDF, rotate token (old returns 404), reopen letter (download returns 404), and request confidential letter download (403).
+- **Expected Behavior:** Ambiguous lookup prompts faculty/year or QR; revoked QR fails; confidential letters blocked publicly; drafts/notes/contacts never exposed publicly.
+- **Observed Behavior:** Both `PublicTrackingTest` cases passed as expected.
 - **Impact:** Public disclosure of confidential or internal correspondence.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `token_pelacakan` table (SHA-256 `hash_token`), `TrackingToken`, `RotateTrackingToken` (revokes prior active token + `AuditEvent`), rate-limited `PublicTrackingController` (`/lacak`, `/lacak/{token}`, `/lacak/{token}/unduh`) using strict public allow-list DTO, and `resources/views/tracking/index.blade.php`.
+- **Regression Test:** `tests/Feature/Tracking/PublicTrackingTest.php`
+- **Retest Evidence:** `php artisan test` -> `63 passed (540 assertions)` in `40.44s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-29 WIB).
 
 ## R26 — Missed events or duplicate badges
 - **Task:** T26

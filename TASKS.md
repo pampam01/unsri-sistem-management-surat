@@ -32,7 +32,7 @@ Rules:
 | T22 | Final reply | R22 · Duplicate registration on repeated upload | done | [tasks/T22.md](tasks/T22.md) |
 | T23 | Completion | R23 · Unfinished request marked complete | done | [tasks/T23.md](tasks/T23.md) |
 | T24 | Reopening | R24 · Stale public file or lost elapsed time | done | [tasks/T24.md](tasks/T24.md) |
-| T25 | Tracking | R25 · Ambiguous number or recipient disclosure | pending | [tasks/T25.md](tasks/T25.md) |
+| T25 | Tracking | R25 · Ambiguous number or recipient disclosure | done | [tasks/T25.md](tasks/T25.md) |
 | T26 | Web notifications | R26 · Missed events or duplicate badges | pending | [tasks/T26.md](tasks/T26.md) |
 | T27 | WhatsApp | R27 · Worker crash or duplicate deliveries | pending | [tasks/T27.md](tasks/T27.md) |
 | T28 | Dashboard | R28 · Wrong totals or cross-unit cached data | pending | [tasks/T28.md](tasks/T28.md) |

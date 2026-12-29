@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\Letter\TransferController;
+use App\Http\Controllers\PublicTrackingController;
 use App\Models\DispositionInstruction;
 use App\Models\LetterStatus;
 use App\Models\OutgoingLetter;
@@ -25,6 +26,16 @@ Route::get('/login', function (Request $request) {
 })->name('login');
 
 Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+
+Route::get('/lacak', [PublicTrackingController::class, 'index'])
+    ->middleware('throttle:30,1')
+    ->name('tracking.index');
+Route::get('/lacak/{token}', [PublicTrackingController::class, 'showByToken'])
+    ->middleware('throttle:30,1')
+    ->name('tracking.token');
+Route::get('/lacak/{token}/unduh', [PublicTrackingController::class, 'download'])
+    ->middleware('throttle:20,1')
+    ->name('tracking.download');
 
 Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
