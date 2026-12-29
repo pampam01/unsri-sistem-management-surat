@@ -458,17 +458,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R31 — Slow tabs or N+1 queries
 - **Task:** T31
 - **Severity:** Medium
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** Measure Section 10 budgets per route on 100k letters / 500k transfers synthetic dataset.
-- **Expected Behavior:** Constant SQL query count between 25 and 100 rows; latency and payload budgets met.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing` (120 synthetic rows)
+- **Anonymized Reproduction:** Compare SQL query counts between 25 and 100 rows on `/tugas-saya`, `/surat-masuk`, `/laporan/rekap-bulanan`; check warm vs cold `/dashboard` and `/surat-keluar/sk_dekan`; run `EXPLAIN` on 3 core indexed queries; measure gzip CSS/JS sizes.
+- **Expected Behavior:** Constant SQL query count between 25 and 100 rows; indexed `EXPLAIN` plans; JS <= 90 KiB and CSS <= 45 KiB gzipped.
+- **Observed Behavior:** `QueryScalingTest` passed (zero N+1); JS gzip `23.26 KiB`, CSS gzip `13.16 KiB`; all 3 `EXPLAIN` queries used designed indexes with `Backward index scan`. Note: full 100k/500k 50-session steady load & p50/p95/p99 remain UNVERIFIED on staging.
 - **Impact:** Degraded UX under realistic multi-faculty load.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** Added `SyntheticLoadSeeder` (configurable `ESURAT_LOAD_COUNT`) and `QueryScalingTest` guarding constant SQL scaling across all list routes.
+- **Regression Test:** `tests/Feature/Performance/QueryScalingTest.php`
+- **Retest Evidence:** `php artisan test tests/Feature/Performance/QueryScalingTest.php` -> `1 passed (16 assertions)` in `33.79s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-30 WIB).
 
 ## R32 — Undetected regression or unrecoverable deployment
 - **Task:** T32
