@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Contracts\WhatsappProvider;
 use App\Models\LetterCopy;
 use App\Models\Position;
 use App\Models\Unit;
@@ -9,6 +10,7 @@ use App\Models\User;
 use App\Policies\LetterCopyPolicy;
 use App\Policies\PositionPolicy;
 use App\Policies\UnitPolicy;
+use App\Services\Whatsapp\FakeWhatsappProvider;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -19,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(WhatsappProvider::class, FakeWhatsappProvider::class);
     }
 
     /**

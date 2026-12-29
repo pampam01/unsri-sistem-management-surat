@@ -398,17 +398,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R27 — Worker crash or duplicate deliveries
 - **Task:** T27
 - **Severity:** Medium
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U14: fake WhatsApp provider with timeout, unknown receipt, opt-out, and retry.
-- **Expected Behavior:** Letter delivery unaffected; web notification preserved; failed queue retryable with deduplication.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U14: opt-out and live consent withdrawal (skip send); minimal message check (no notes/attachments); simulate timeout during transfer (verify transfer and web outbox stay committed, WA marked `tidak_diketahui`); non-Super Admin retry denied; Super Admin retry reconciles first as `terkirim` with zero duplicate resend; verify fresh worker lease skipped and expired lease recovered.
+- **Expected Behavior:** Letter delivery unaffected; web notification preserved; failed/uncertain queue retryable with reconciliation and deduplication; zero private notes/attachments or plaintext phone numbers leaked.
+- **Observed Behavior:** All 3 `WhatsappNotificationTest` cases passed on first run.
 - **Impact:** Dropped or spammed external notifications.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `maks_percobaan`, `diambil_pada`, `id_pesan_penyedia` columns on `outbox`; `WhatsappProvider` contract + `FakeWhatsappProvider` (default DI binding); `SendWhatsappNotification` (atomic lease claim outside HTTP call, live opt-in check, minimal allow-listed message, sanitized error masking digits, bounded retries, reconciliation before resend); `RetryFailedWhatsappOutbox` (Super Admin only + `AuditEvent`).
+- **Regression Test:** `tests/Feature/Notification/WhatsappNotificationTest.php`
+- **Retest Evidence:** `php artisan test` -> `68 passed (581 assertions)` in `68.99s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-29 WIB).
 
 ## R28 — Wrong totals or cross-unit cached data
 - **Task:** T28

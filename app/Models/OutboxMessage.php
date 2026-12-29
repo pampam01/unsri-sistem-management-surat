@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Jobs\DispatchOutboxNotification;
+use App\Jobs\SendWhatsappNotification;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,8 +20,11 @@ use Illuminate\Support\Facades\DB;
  * @property array<string, mixed>|null $payload_minimal_json
  * @property string $status
  * @property int $percobaan
+ * @property int $maks_percobaan
  * @property string|null $terakhir_error
  * @property CarbonInterface|null $diproses_pada
+ * @property CarbonInterface|null $diambil_pada
+ * @property string|null $id_pesan_penyedia
  * @property CarbonInterface|null $dibaca_pada
  */
 class OutboxMessage extends Model
@@ -31,9 +35,15 @@ class OutboxMessage extends Model
 
     public const STATUS_MENUNGGU = 'menunggu';
 
+    public const STATUS_DIPROSES = 'diproses';
+
     public const STATUS_TERKIRIM = 'terkirim';
 
+    public const STATUS_TIDAK_DIKETAHUI = 'tidak_diketahui';
+
     public const STATUS_GAGAL = 'gagal';
+
+    public const STATUS_DILEWATI = 'dilewati';
 
     protected $table = 'outbox';
 
@@ -47,8 +57,11 @@ class OutboxMessage extends Model
         'payload_minimal_json',
         'status',
         'percobaan',
+        'maks_percobaan',
         'terakhir_error',
         'diproses_pada',
+        'diambil_pada',
+        'id_pesan_penyedia',
         'dibaca_pada',
     ];
 
@@ -57,7 +70,9 @@ class OutboxMessage extends Model
         return [
             'payload_minimal_json' => 'array',
             'percobaan' => 'integer',
+            'maks_percobaan' => 'integer',
             'diproses_pada' => 'datetime',
+            'diambil_pada' => 'datetime',
             'dibaca_pada' => 'datetime',
         ];
     }
@@ -107,8 +122,12 @@ class OutboxMessage extends Model
         );
 
         if ($record->wasRecentlyCreated) {
-            DB::afterCommit(static function () use ($record): void {
-                DispatchOutboxNotification::dispatch($record->id);
+            DB::afterCommit(static function () use ($record, $kanal): void {
+                if ($kanal === self::KANAL_WHATSAPP) {
+                    SendWhatsappNotification::dispatch($record->id);
+                } else {
+                    DispatchOutboxNotification::dispatch($record->id);
+                }
             });
         }
 
