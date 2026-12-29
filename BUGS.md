@@ -353,17 +353,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R24 — Stale public file or lost elapsed time
 - **Task:** T24
 - **Severity:** High
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U13 and U18: reopen completed letter, check old result links, re-complete, verify elapsed time excludes completed pause.
-- **Expected Behavior:** Old result access revoked; new cycle recorded; paused duration excluded from active time.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U13 and U18: complete letter at 03:00 UTC (2h active), mark old final version `aktif_publik = true`, verify non-Super Admin and missing reason rejected, reopen at 07:00 UTC (4h pause), verify `aktif_publik` revoked without deleting version, check `umurGlobalDetik()` at 08:00 UTC equals 3h (10800s), and re-complete.
+- **Expected Behavior:** Old result access revoked; new cycle recorded; paused duration excluded from active time; only Super Administrator may reopen.
+- **Observed Behavior:** Passed after adding fallback to `AuditEvent` (`letter.completed`) `aktor_jabatan_id` when no `perpindahan_surat` row exists yet.
 - **Impact:** Serving revoked documents or wrong SLA duration.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `riwayat_status` table + `StatusHistory` model + `ReopenLetter` action (`manage-global-admin` gate, mandatory reason, revokes `aktif_publik` on old versions, adds completed pause to `total_jeda_detik`, restores custody with `buka_kembali` transfer, records `riwayat_status` and `AuditEvent`).
+- **Regression Test:** `tests/Feature/Letter/ReopenLetterTest.php`
+- **Retest Evidence:** `php artisan test tests/Feature/Letter/ReopenLetterTest.php` -> `1 passed (13 assertions)` in `9.54s`; prior full suite `60 passed`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-29 WIB).
 
 ## R25 — Ambiguous number or recipient disclosure
 - **Task:** T25
