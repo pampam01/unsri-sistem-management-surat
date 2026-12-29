@@ -1,0 +1,162 @@
+DAFTAR AKUN DEMO & AKSES MENU — E-SURAT UNSRI (LOKAL ONLY)
+Database: esurat_unsri (di-seed oleh database/seeders/DemoLocalSeeder.php)
+PERINGATAN: Jangan pernah pakai akun/password ini di server produksi!
+
+========================================================================
+1. DAFTAR 9 AKUN DEMO (SEMUA PASSWORD: password123)
+========================================================================
+
+1) Super Administrator
+   Username : admin_demo
+   Password : password123
+   Jabatan  : Super Admin Sistem (FT)
+   Peran    : super_admin (admin_sistem = true)
+   Izin     : admin.global.manage
+   Catatan  : SATU-SATUNYA akun yang melihat & bisa membuka menu
+              "Administrasi" (/admin/master dan /admin/sistem).
+              Dapat membuka kembali surat selesai (ReopenLetter) dan
+              mencoba ulang antrean gagal WhatsApp.
+              Sesuai U01, TIDAK otomatis punya izin tanda tangan (letter.sign).
+
+2) Petugas PPID Fakultas Teknik
+   Username : ppid_ft
+   Password : password123
+   Jabatan  : PPID FT 1 (FT)
+   Peran    : ppid
+   Izin     : letter.register, letter.transfer
+   Catatan  : Bisa mendaftarkan surat masuk baru (+ Registrasi Surat),
+              menerbitkan/rotasi QR Code (Simpan QR PNG), koreksi metadata,
+              meneruskan surat, dan mengunggah lampiran_awal.
+              Memegang surat demo #2 (0015/UMUM.FT/2026).
+
+3) Dekan Fakultas Teknik
+   Username : dekan_ft
+   Password : password123
+   Jabatan  : Dekan FT (FT)
+   Peran    : dean
+   Izin     : letter.transfer, letter.sign
+   Catatan  : Bisa mengunggah PDF balasan final/TTD (tahap 'final'),
+              meneruskan surat, dan menyelesaikan surat.
+              Memegang surat demo #1 (0102/DISDIK/2026).
+
+4) Wakil Dekan 1 Fakultas Teknik
+   Username : wd1_ft
+   Password : password123
+   Jabatan  : Wakil Dekan 1 FT (FT)
+   Peran    : vice_dean
+   Izin     : letter.transfer, reply.initial
+   Catatan  : Bisa mengunggah PDF paraf (tahap 'paraf') & menerima tembusan.
+
+5) Staf Konseptor Fakultas Teknik
+   Username : konseptor_ft
+   Password : password123
+   Jabatan  : Staf Konseptor FT (FT)
+   Peran    : drafter
+   Izin     : reply.draft, letter.transfer
+   Catatan  : Bisa mengunggah draf balasan DOCX (tahap 'konsep').
+
+6) Kasubag Pemeriksa Fakultas Teknik
+   Username : kasubag_ft
+   Password : password123
+   Jabatan  : Kasubag FT (FT)
+   Peran    : verifier
+   Izin     : reply.initial, letter.transfer
+   Catatan  : Bisa mengunggah PDF paraf (tahap 'paraf').
+
+7) Operator Prodi Teknik Informatika
+   Username : operator_ti
+   Password : password123
+   Jabatan  : Operator Prodi TI (Unit TI, induk FT)
+   Peran    : operator
+   Izin     : letter.transfer
+   Catatan  : Akses lingkup Fakultas Teknik melalui relasi induk Prodi.
+
+8) Kaprodi Teknik Informatika
+   Username : kaprodi_ti
+   Password : password123
+   Jabatan  : Kaprodi TI (Unit TI, induk FT)
+   Peran    : head_of_program
+   Izin     : letter.transfer, reply.draft
+   Catatan  : Akses lingkup Fakultas Teknik + izin unggah konsep DOCX.
+
+9) Petugas PPID Fakultas Ekonomi (Uji Isolasi Lintas Fakultas)
+   Username : ppid_fe
+   Password : password123
+   Jabatan  : PPID FE 1 (FE)
+   Peran    : ppid
+   Izin     : letter.register, letter.transfer
+   Catatan  : Ditolak (403 Forbidden) saat mencoba membuka, mengunduh,
+              mencetak, atau mengubah surat milik Fakultas Teknik (FT).
+
+========================================================================
+2. DAFTAR SEMUA URL / MENU
+========================================================================
+
+Publik (tanpa login):
+- /                              Portal Lacak Surat + Scan Kamera QR /
+                                 Unggah Gambar QR / Input Token + tombol Login
+- /lacak                         Pencarian nomor surat atau nomor arsip
+- /lacak/{token}                 Status publik dari QR Code
+- /lacak/{token}/unduh           Unduh PDF final publik (non-rahasia, selesai)
+- /login                         Halaman login pegawai
+
+Menu Pegawai (setelah login):
+- /dashboard                     Ringkasan statistik fakultas aktif
+- /tugas-saya                    Inbox surat aktif posisi login
+                                 (tombol: Detail, Dokumen, Kirim)
+- /surat-masuk                   Arsip surat masuk fakultas
+                                 (tombol: + Registrasi Surat [PPID], Detail,
+                                  Dokumen, Cetak)
+- /surat-masuk/baru              Form registrasi surat masuk baru (khusus PPID)
+- /surat/{id}/detail             Detail surat, QR Code SVG + Simpan QR (PNG) +
+                                 Cetak kartu QR, Koreksi Metadata (PPID),
+                                 Selesaikan (pemegang aktif), Buka Kembali
+                                 (Super Admin), Riwayat & Log Audit
+- /surat/{id}/dokumen            Unggah & riwayat versi dokumen privat
+                                 (lampiran_awal, konsep DOCX, paraf PDF,
+                                  final PDF) + Unduh terotorisasi
+- /surat-keluar/{jenis}          Register 11 jenis surat keluar:
+                                 sk_dekan, surat_tugas, surat_edaran,
+                                 surat_keterangan, surat_biasa_rektorat,
+                                 surat_biasa_internal, surat_biasa_eksternal,
+                                 surat_undangan, berita_acara, skpi,
+                                 legalisir_ijazah
+- /surat-keluar/detail/{id}      Rincian, Ubah Meta (sesuai SOP), Batalkan
+                                 (hanya sk_dekan & surat_tugas)
+- /laporan/rekap-bulanan         Rekap bulanan WIB + filter
+- /laporan/rekap-bulanan/csv     Ekspor CSV streaming aman (anti formula)
+- /laporan/disposisi/{id}        Lembar disposisi siap cetak
+- /notifikasi/belum-dibaca       JSON polling jumlah notifikasi belum dibaca
+
+Menu Administrasi (KHUSUS admin_demo / Super Administrator):
+- /admin/master/asal             Master Asal Surat
+- /admin/master/disposisi        Master Instruksi Disposisi
+- /admin/master/klasifikasi      Master Klasifikasi
+- /admin/master/sifat            Master Sifat Surat
+- /admin/master/status           Master Status Surat
+- /admin/sistem/unit             Kelola Unit (Fakultas & Prodi)
+- /admin/sistem/jabatan          Kelola Jabatan (boleh kode sama seperti P-10)
+- /admin/sistem/pegawai          Kelola Pegawai
+- /admin/sistem/users            Kelola Akun Pengguna (buat & aktif/nonaktif)
+- /admin/sistem/peran            Lihat matriks Peran & Izin
+- /admin/sistem/delegasi         Kelola Delegasi / Plt
+- /admin/sistem/antrean_wa       Daftar & Retry antrean WhatsApp
+
+========================================================================
+3. SKENARIO CEPAT PENGUJIAN
+========================================================================
+1. Registrasi & QR PNG:
+   Login ppid_ft -> /surat-masuk -> + Registrasi Surat -> Simpan ->
+   Klik "Simpan QR (PNG)" (ukuran 512x512 px) -> Buka / (logout/tab baru) ->
+   Klik "Unggah Gambar QR" (atau "Scan Kamera QR") dengan PNG tersebut.
+2. Alur Balasan 3 Tahap:
+   ppid_ft (lampiran_awal) -> konseptor_ft (konsep DOCX) ->
+   kasubag_ft / wd1_ft (paraf PDF) -> dekan_ft (final PDF).
+3. Isolasi Lintas Fakultas:
+   Login ppid_fe -> coba buka /surat/1/detail atau /surat/1/dokumen -> 403.
+4. Super Admin:
+   Login admin_demo -> cek menu sidebar "Administrasi" -> Data Master &
+   Kelola Sistem.
+5. Reset Data Demo Bersih (opsional, hanya lokal!):
+   php artisan migrate:fresh --seed --seeder=DemoLocalSeeder
+   (hati-hati: menghapus seluruh data di esurat_unsri lokal)

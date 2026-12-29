@@ -136,6 +136,38 @@
                             </a>
                         </li>
                     </ul>
+
+                    @if (auth()->user()->adalahSuperAdmin())
+                        <p class="mt-5 px-3 pb-2 text-xs font-semibold text-ink-muted">Administrasi</p>
+                        <ul class="space-y-1.5">
+                            <li>
+                                <a
+                                    href="{{ route('admin.master') }}"
+                                    @if (request()->routeIs('admin.master*')) aria-current="page" @endif
+                                    @class([
+                                        'flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-ink no-underline transition-all duration-150',
+                                        'nav-item-active border-l-4 border-primary' => request()->routeIs('admin.master*'),
+                                        'border border-transparent hover:bg-active-surface/60' => ! request()->routeIs('admin.master*'),
+                                    ])
+                                >
+                                    <span>Data Master</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a
+                                    href="{{ route('admin.system') }}"
+                                    @if (request()->routeIs('admin.system*') || request()->routeIs('admin.units*') || request()->routeIs('admin.positions*') || request()->routeIs('admin.employees*') || request()->routeIs('admin.users*') || request()->routeIs('admin.delegations*') || request()->routeIs('admin.wa*')) aria-current="page" @endif
+                                    @class([
+                                        'flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-ink no-underline transition-all duration-150',
+                                        'nav-item-active border-l-4 border-primary' => request()->routeIs('admin.system*'),
+                                        'border border-transparent hover:bg-active-surface/60' => ! request()->routeIs('admin.system*'),
+                                    ])
+                                >
+                                    <span>Kelola Sistem</span>
+                                </a>
+                            </li>
+                        </ul>
+                    @endif
                 </nav>
 
                 <div class="shrink-0 border-t border-border/70 p-4">
@@ -260,5 +292,56 @@
             </footer>
         </div>
     @endauth
+
+    <script>
+        (function () {
+            let lastModalTrigger = null;
+
+            function openModal(id, trigger) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                lastModalTrigger = trigger || null;
+                el.classList.remove('hidden');
+                el.classList.add('flex');
+                document.body.classList.add('overflow-hidden');
+                const first = el.querySelector('input:not([type="hidden"]), select, textarea, button');
+                if (first) first.focus();
+            }
+
+            function closeModal(el) {
+                if (!el) return;
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+                if (!document.querySelector('.app-modal.flex')) {
+                    document.body.classList.remove('overflow-hidden');
+                }
+                if (lastModalTrigger) {
+                    lastModalTrigger.focus();
+                    lastModalTrigger = null;
+                }
+            }
+
+            document.addEventListener('click', function (e) {
+                const opener = e.target.closest('[data-open-modal]');
+                if (opener) {
+                    openModal(opener.getAttribute('data-open-modal'), opener);
+                    return;
+                }
+                const closer = e.target.closest('[data-close-modal]');
+                if (closer) {
+                    closeModal(document.getElementById(closer.getAttribute('data-close-modal')));
+                    return;
+                }
+                if (e.target.hasAttribute && e.target.hasAttribute('data-modal-backdrop')) {
+                    closeModal(e.target);
+                }
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key !== 'Escape') return;
+                document.querySelectorAll('.app-modal.flex').forEach(closeModal);
+            });
+        })();
+    </script>
 </body>
 </html>

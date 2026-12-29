@@ -95,49 +95,74 @@
             </dl>
         </section>
 
-        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            @if ($canEditMeta)
-                <form method="POST" action="{{ route('outgoing.update-meta', ['outgoing' => $outgoing->id]) }}" class="surface-card space-y-3 rounded-2xl p-5">
-                    @csrf
-                    <h2 class="text-sm font-semibold text-ink">Ubah Metadata (Nomor Tetap Terkunci)</h2>
-                    <div>
-                        <label for="edit_tanggal" class="block text-xs font-semibold text-ink-muted">Tanggal Keluar</label>
-                        <input id="edit_tanggal" name="tanggal_keluar" type="date" value="{{ $outgoing->tanggal_keluar?->format('Y-m-d') }}" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink" required>
-                    </div>
-                    <div>
-                        <label for="edit_tentang" class="block text-xs font-semibold text-ink-muted">Tentang</label>
-                        <input id="edit_tentang" name="tentang" type="text" value="{{ $outgoing->tentang }}" maxlength="255" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink" required>
-                    </div>
-                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div>
-                            <label for="edit_permintaan" class="block text-xs font-semibold text-ink-muted">Atas Permintaan</label>
-                            <input id="edit_permintaan" name="atas_permintaan" type="text" value="{{ $outgoing->atas_permintaan }}" maxlength="180" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink">
-                        </div>
-                        <div>
-                            <label for="edit_tujuan" class="block text-xs font-semibold text-ink-muted">Tujuan</label>
-                            <input id="edit_tujuan" name="tujuan_teks" type="text" value="{{ $outgoing->tujuan_teks }}" maxlength="255" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink">
-                        </div>
-                    </div>
-                    <div>
-                        <label for="edit_alasan" class="block text-xs font-semibold text-ink-muted">Alasan Perubahan (wajib)</label>
-                        <input id="edit_alasan" name="alasan" type="text" placeholder="Contoh: Perbaikan ejaan perihal" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink" required>
-                    </div>
-                    <x-button type="submit" variant="secondary">Simpan Perubahan</x-button>
-                </form>
-            @endif
-
-            @if ($canCancel)
-                <form method="POST" action="{{ route('outgoing.cancel', ['outgoing' => $outgoing->id]) }}" class="surface-card space-y-3 rounded-2xl p-5">
-                    @csrf
-                    <h2 class="text-sm font-semibold text-ink">Batalkan Surat Keluar</h2>
-                    <p class="text-xs text-ink-muted">Nomor yang sudah terbit tetap tersimpan sebagai arsip batal dan tidak akan dipakai ulang.</p>
-                    <div>
-                        <label for="alasan_batal" class="block text-xs font-semibold text-ink-muted">Alasan Pembatalan (wajib)</label>
-                        <textarea id="alasan_batal" name="alasan_batal" rows="3" class="field-control mt-1 block w-full rounded-xl px-3 py-2 text-sm text-ink" required></textarea>
-                    </div>
-                    <x-button type="submit" variant="secondary">Batalkan Nomor</x-button>
-                </form>
-            @endif
-        </div>
+        @if ($canEditMeta || $canCancel)
+            <div class="surface-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
+                <div>
+                    <h2 class="text-sm font-semibold text-ink">Aksi Surat Keluar</h2>
+                    <p class="mt-0.5 text-xs text-ink-muted">Perubahan metadata dan pembatalan dilakukan melalui jendela dialog agar tampilan tetap rapi.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    @if ($canEditMeta)
+                        <x-button type="button" variant="secondary" data-open-modal="modal-outgoing-edit">Ubah Metadata</x-button>
+                    @endif
+                    @if ($canCancel)
+                        <x-button type="button" variant="secondary" data-open-modal="modal-outgoing-cancel">Batalkan Nomor</x-button>
+                    @endif
+                </div>
+            </div>
+        @endif
     </div>
+
+    @if ($canEditMeta)
+        <x-modal id="modal-outgoing-edit" title="Ubah Metadata (Nomor Tetap Terkunci)" :open="old('_modal') === 'modal-outgoing-edit' || ($errors->any() && ! $errors->has('alasan_batal'))">
+            <form method="POST" action="{{ route('outgoing.update-meta', ['outgoing' => $outgoing->id]) }}" class="space-y-4">
+                @csrf
+                <input type="hidden" name="_modal" value="modal-outgoing-edit">
+                <div>
+                    <label for="edit_tanggal" class="block text-xs font-semibold text-ink-muted">Tanggal Keluar</label>
+                    <input id="edit_tanggal" name="tanggal_keluar" type="date" value="{{ old('tanggal_keluar', $outgoing->tanggal_keluar?->format('Y-m-d')) }}" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink" required>
+                </div>
+                <div>
+                    <label for="edit_tentang" class="block text-xs font-semibold text-ink-muted">Tentang</label>
+                    <input id="edit_tentang" name="tentang" type="text" value="{{ old('tentang', $outgoing->tentang) }}" maxlength="255" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink" required>
+                </div>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <label for="edit_permintaan" class="block text-xs font-semibold text-ink-muted">Atas Permintaan</label>
+                        <input id="edit_permintaan" name="atas_permintaan" type="text" value="{{ old('atas_permintaan', $outgoing->atas_permintaan) }}" maxlength="180" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink">
+                    </div>
+                    <div>
+                        <label for="edit_tujuan" class="block text-xs font-semibold text-ink-muted">Tujuan</label>
+                        <input id="edit_tujuan" name="tujuan_teks" type="text" value="{{ old('tujuan_teks', $outgoing->tujuan_teks) }}" maxlength="255" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink">
+                    </div>
+                </div>
+                <div>
+                    <label for="edit_alasan" class="block text-xs font-semibold text-ink-muted">Alasan Perubahan (wajib)</label>
+                    <input id="edit_alasan" name="alasan" type="text" value="{{ old('alasan') }}" placeholder="Contoh: Perbaikan ejaan perihal" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink" required>
+                </div>
+                <div class="flex flex-wrap justify-end gap-2 pt-2">
+                    <x-button type="button" variant="secondary" data-close-modal="modal-outgoing-edit">Batal</x-button>
+                    <x-button type="submit" variant="primary">Simpan Perubahan</x-button>
+                </div>
+            </form>
+        </x-modal>
+    @endif
+
+    @if ($canCancel)
+        <x-modal id="modal-outgoing-cancel" title="Batalkan Surat Keluar" :open="old('_modal') === 'modal-outgoing-cancel' || $errors->has('alasan_batal')">
+            <form method="POST" action="{{ route('outgoing.cancel', ['outgoing' => $outgoing->id]) }}" class="space-y-4">
+                @csrf
+                <input type="hidden" name="_modal" value="modal-outgoing-cancel">
+                <p class="text-xs text-ink-muted">Nomor yang sudah terbit tetap tersimpan sebagai arsip batal dan tidak akan dipakai ulang.</p>
+                <div>
+                    <label for="alasan_batal" class="block text-xs font-semibold text-ink-muted">Alasan Pembatalan (wajib)</label>
+                    <textarea id="alasan_batal" name="alasan_batal" rows="3" class="field-control mt-1 block w-full rounded-xl px-3 py-2 text-sm text-ink" required>{{ old('alasan_batal') }}</textarea>
+                </div>
+                <div class="flex flex-wrap justify-end gap-2 pt-2">
+                    <x-button type="button" variant="secondary" data-close-modal="modal-outgoing-cancel">Batal</x-button>
+                    <x-button type="submit" variant="primary">Batalkan Nomor</x-button>
+                </div>
+            </form>
+        </x-modal>
+    @endif
 </x-layout.app>

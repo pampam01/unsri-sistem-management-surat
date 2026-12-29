@@ -212,68 +212,25 @@
             </dl>
         </section>
 
-        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            @if ($isPpid)
-                <form method="POST" action="{{ route('letters.correct', ['surat' => $surat->id]) }}" class="surface-card space-y-3 rounded-2xl p-5">
-                    @csrf
-                    <input type="hidden" name="expected_version" value="{{ $surat->versi }}">
-                    <h2 class="text-sm font-semibold text-ink">Koreksi Metadata (Khusus PPID)</h2>
-                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div>
-                            <label for="koreksi_nomor_asal" class="block text-xs font-semibold text-ink-muted">Nomor Asal</label>
-                            <input id="koreksi_nomor_asal" name="nomor_asal" type="text" value="{{ $surat->nomor_asal }}" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink">
-                        </div>
-                        <div>
-                            <label for="koreksi_tanggal" class="block text-xs font-semibold text-ink-muted">Tanggal Surat Asli</label>
-                            <input id="koreksi_tanggal" name="tanggal_surat" type="date" value="{{ $surat->tanggal_surat?->format('Y-m-d') }}" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink">
-                        </div>
-                    </div>
-                    <div>
-                        <label for="koreksi_perihal" class="block text-xs font-semibold text-ink-muted">Perihal</label>
-                        <input id="koreksi_perihal" name="perihal" type="text" value="{{ $surat->perihal }}" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink">
-                    </div>
-                    <div>
-                        <label for="koreksi_alasan" class="block text-xs font-semibold text-ink-muted">Alasan Koreksi (wajib)</label>
-                        <input id="koreksi_alasan" name="alasan" type="text" placeholder="Contoh: Salah ketik nomor surat asal" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink" required>
-                    </div>
-                    <x-button type="submit" variant="secondary">Simpan Koreksi</x-button>
-                </form>
-            @endif
-
-            @if ($isActiveHolder && $surat->selesai_pada === null)
-                <form method="POST" action="{{ route('letters.complete', ['surat' => $surat->id]) }}" class="surface-card space-y-3 rounded-2xl p-5">
-                    @csrf
-                    <input type="hidden" name="expected_version" value="{{ $surat->versi }}">
-                    <h2 class="text-sm font-semibold text-ink">Selesaikan Surat</h2>
-                    <p class="text-xs text-ink-muted">
-                        @if ($surat->butuh_balasan)
-                            Surat ini membutuhkan PDF balasan final sah sebelum dapat diselesaikan.
-                        @else
-                            Surat ini dapat diselesaikan dengan catatan penyelesaian wajib.
-                        @endif
-                    </p>
-                    <div>
-                        <label for="catatan_selesai" class="block text-xs font-semibold text-ink-muted">Catatan Penyelesaian (wajib)</label>
-                        <textarea id="catatan_selesai" name="catatan_selesai" rows="3" class="field-control mt-1 block w-full rounded-xl px-3 py-2 text-sm text-ink" required></textarea>
-                    </div>
-                    <x-button type="submit" variant="primary">Tandai Selesai</x-button>
-                </form>
-            @endif
-
-            @if ($isSuperAdmin && $surat->selesai_pada !== null)
-                <form method="POST" action="{{ route('letters.reopen', ['surat' => $surat->id]) }}" class="surface-card space-y-3 rounded-2xl p-5">
-                    @csrf
-                    <input type="hidden" name="expected_version" value="{{ $surat->versi }}">
-                    <h2 class="text-sm font-semibold text-ink">Buka Kembali Surat (Khusus Super Admin)</h2>
-                    <p class="text-xs text-ink-muted">Akses hasil publik lama akan dicabut dan durasi jeda selesai tidak dihitung ke umur aktif.</p>
-                    <div>
-                        <label for="alasan_buka_kembali" class="block text-xs font-semibold text-ink-muted">Alasan Buka Kembali (wajib)</label>
-                        <textarea id="alasan_buka_kembali" name="alasan" rows="3" class="field-control mt-1 block w-full rounded-xl px-3 py-2 text-sm text-ink" required></textarea>
-                    </div>
-                    <x-button type="submit" variant="secondary">Buka Kembali</x-button>
-                </form>
-            @endif
-        </div>
+        @if ($isPpid || ($isActiveHolder && $surat->selesai_pada === null) || ($isSuperAdmin && $surat->selesai_pada !== null))
+            <div class="surface-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
+                <div>
+                    <h2 class="text-sm font-semibold text-ink">Tindakan Surat</h2>
+                    <p class="mt-0.5 text-xs text-ink-muted">Koreksi metadata, penyelesaian, dan pembukaan kembali dibuka melalui dialog pop-up.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    @if ($isPpid)
+                        <x-button type="button" variant="secondary" data-open-modal="modal-letter-correct">Koreksi Metadata</x-button>
+                    @endif
+                    @if ($isActiveHolder && $surat->selesai_pada === null)
+                        <x-button type="button" variant="primary" data-open-modal="modal-letter-complete">Tandai Selesai</x-button>
+                    @endif
+                    @if ($isSuperAdmin && $surat->selesai_pada !== null)
+                        <x-button type="button" variant="secondary" data-open-modal="modal-letter-reopen">Buka Kembali</x-button>
+                    @endif
+                </div>
+            </div>
+        @endif
 
         <section class="surface-card overflow-x-auto rounded-2xl">
             <div class="border-b border-border/70 px-5 py-3.5">
@@ -367,4 +324,80 @@
             @endif
         </section>
     </div>
+
+    @if ($isPpid)
+        <x-modal id="modal-letter-correct" title="Koreksi Metadata (Khusus PPID)" :open="old('_modal') === 'modal-letter-correct' || ($errors->any() && old('_modal') === null && ! $errors->has('catatan_selesai') && $surat->selesai_pada === null)">
+            <form method="POST" action="{{ route('letters.correct', ['surat' => $surat->id]) }}" class="space-y-4">
+                @csrf
+                <input type="hidden" name="_modal" value="modal-letter-correct">
+                <input type="hidden" name="expected_version" value="{{ $surat->versi }}">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <label for="koreksi_nomor_asal" class="block text-xs font-semibold text-ink-muted">Nomor Asal</label>
+                        <input id="koreksi_nomor_asal" name="nomor_asal" type="text" value="{{ old('nomor_asal', $surat->nomor_asal) }}" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink">
+                    </div>
+                    <div>
+                        <label for="koreksi_tanggal" class="block text-xs font-semibold text-ink-muted">Tanggal Surat Asli</label>
+                        <input id="koreksi_tanggal" name="tanggal_surat" type="date" value="{{ old('tanggal_surat', $surat->tanggal_surat?->format('Y-m-d')) }}" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink">
+                    </div>
+                </div>
+                <div>
+                    <label for="koreksi_perihal" class="block text-xs font-semibold text-ink-muted">Perihal</label>
+                    <input id="koreksi_perihal" name="perihal" type="text" value="{{ old('perihal', $surat->perihal) }}" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink">
+                </div>
+                <div>
+                    <label for="koreksi_alasan" class="block text-xs font-semibold text-ink-muted">Alasan Koreksi (wajib)</label>
+                    <input id="koreksi_alasan" name="alasan" type="text" value="{{ old('alasan') }}" placeholder="Contoh: Salah ketik nomor surat asal" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink" required>
+                </div>
+                <div class="flex flex-wrap justify-end gap-2 pt-2">
+                    <x-button type="button" variant="secondary" data-close-modal="modal-letter-correct">Batal</x-button>
+                    <x-button type="submit" variant="primary">Simpan Koreksi</x-button>
+                </div>
+            </form>
+        </x-modal>
+    @endif
+
+    @if ($isActiveHolder && $surat->selesai_pada === null)
+        <x-modal id="modal-letter-complete" title="Selesaikan Surat" :open="old('_modal') === 'modal-letter-complete' || $errors->has('catatan_selesai')">
+            <form method="POST" action="{{ route('letters.complete', ['surat' => $surat->id]) }}" class="space-y-4">
+                @csrf
+                <input type="hidden" name="_modal" value="modal-letter-complete">
+                <input type="hidden" name="expected_version" value="{{ $surat->versi }}">
+                <p class="text-xs text-ink-muted">
+                    @if ($surat->butuh_balasan)
+                        Surat ini membutuhkan PDF balasan final sah sebelum dapat diselesaikan.
+                    @else
+                        Surat ini dapat diselesaikan dengan catatan penyelesaian wajib.
+                    @endif
+                </p>
+                <div>
+                    <label for="catatan_selesai" class="block text-xs font-semibold text-ink-muted">Catatan Penyelesaian (wajib)</label>
+                    <textarea id="catatan_selesai" name="catatan_selesai" rows="3" class="field-control mt-1 block w-full rounded-xl px-3 py-2 text-sm text-ink" required>{{ old('catatan_selesai') }}</textarea>
+                </div>
+                <div class="flex flex-wrap justify-end gap-2 pt-2">
+                    <x-button type="button" variant="secondary" data-close-modal="modal-letter-complete">Batal</x-button>
+                    <x-button type="submit" variant="primary">Tandai Selesai</x-button>
+                </div>
+            </form>
+        </x-modal>
+    @endif
+
+    @if ($isSuperAdmin && $surat->selesai_pada !== null)
+        <x-modal id="modal-letter-reopen" title="Buka Kembali Surat (Khusus Super Admin)" :open="old('_modal') === 'modal-letter-reopen' || ($errors->any() && old('_modal') === null && $surat->selesai_pada !== null)">
+            <form method="POST" action="{{ route('letters.reopen', ['surat' => $surat->id]) }}" class="space-y-4">
+                @csrf
+                <input type="hidden" name="_modal" value="modal-letter-reopen">
+                <input type="hidden" name="expected_version" value="{{ $surat->versi }}">
+                <p class="text-xs text-ink-muted">Akses hasil publik lama akan dicabut dan durasi jeda selesai tidak dihitung ke umur aktif.</p>
+                <div>
+                    <label for="alasan_buka_kembali" class="block text-xs font-semibold text-ink-muted">Alasan Buka Kembali (wajib)</label>
+                    <textarea id="alasan_buka_kembali" name="alasan" rows="3" class="field-control mt-1 block w-full rounded-xl px-3 py-2 text-sm text-ink" required>{{ old('alasan') }}</textarea>
+                </div>
+                <div class="flex flex-wrap justify-end gap-2 pt-2">
+                    <x-button type="button" variant="secondary" data-close-modal="modal-letter-reopen">Batal</x-button>
+                    <x-button type="submit" variant="primary">Buka Kembali</x-button>
+                </div>
+            </form>
+        </x-modal>
+    @endif
 </x-layout.app>

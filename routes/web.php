@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\ReferenceMasterController;
+use App\Http\Controllers\Admin\SystemAdminController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\DocumentUploadController;
@@ -122,6 +124,19 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
     Route::get('/laporan/rekap-bulanan', [ReportController::class, 'recap'])->name('reports.recap');
     Route::get('/laporan/rekap-bulanan/csv', [ReportController::class, 'exportCsv'])->name('reports.recap.csv');
     Route::get('/laporan/disposisi/{surat}', [ReportController::class, 'dispositionPrint'])->name('reports.disposition.print');
+
+    Route::get('/admin/master/{jenis?}', [ReferenceMasterController::class, 'index'])->name('admin.master');
+    Route::post('/admin/master/{jenis}', [ReferenceMasterController::class, 'store'])->name('admin.master.store');
+    Route::post('/admin/master/{jenis}/{id}/toggle', [ReferenceMasterController::class, 'toggle'])->name('admin.master.toggle');
+
+    Route::get('/admin/sistem/{tab?}', [SystemAdminController::class, 'index'])->name('admin.system');
+    Route::post('/admin/sistem/unit', [SystemAdminController::class, 'storeUnit'])->name('admin.units.store');
+    Route::post('/admin/sistem/jabatan', [SystemAdminController::class, 'storePosition'])->name('admin.positions.store');
+    Route::post('/admin/sistem/pegawai', [SystemAdminController::class, 'storeEmployee'])->name('admin.employees.store');
+    Route::post('/admin/sistem/users', [SystemAdminController::class, 'storeUser'])->name('admin.users.store');
+    Route::post('/admin/sistem/users/{user}/toggle', [SystemAdminController::class, 'toggleUser'])->name('admin.users.toggle');
+    Route::post('/admin/sistem/delegasi', [SystemAdminController::class, 'storeDelegation'])->name('admin.delegations.store');
+    Route::post('/admin/sistem/wa/{outbox}/retry', [SystemAdminController::class, 'retryWhatsapp'])->name('admin.wa.retry');
 
     Route::get('/notifikasi/belum-dibaca', function (Request $request) {
         $user = $request->user();

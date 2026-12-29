@@ -1,0 +1,124 @@
+@php
+    /** @var string $jenis */
+    /** @var array<string, array{label: string, model: class-string}> $masters */
+    /** @var array{label: string, model: class-string} $meta */
+    /** @var \Illuminate\Support\Collection<int, object> $items */
+@endphp
+
+<x-layout.app :title="'Data Master - '.$meta['label']">
+    <div class="space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-semibold tracking-tight text-ink">Data Master: {{ $meta['label'] }}</h1>
+                <p class="mt-1 text-sm text-ink-muted">Khusus Super Administrator. Penonaktifan tidak menghapus data historis.</p>
+            </div>
+            <x-button type="button" variant="primary" data-open-modal="modal-master-create">
+                + Tambah {{ $meta['label'] }}
+            </x-button>
+        </div>
+
+        @if (session('status'))
+            <div role="status" class="rounded-xl border border-focus/30 bg-active-surface px-4 py-3 text-sm font-medium text-ink">
+                {{ session('status') }}
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div role="alert" class="rounded-xl border border-focus bg-active-surface px-4 py-3 text-sm font-medium text-ink">
+                {{ session('error') }}
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div role="alert" class="rounded-xl border border-focus bg-active-surface px-4 py-3 text-sm text-ink">
+                {{ $errors->first() }}
+            </div>
+        @endif
+
+        <nav class="surface-card flex flex-wrap gap-2 rounded-2xl p-3" aria-label="Menu data master">
+            @foreach ($masters as $key => $info)
+                <a
+                    href="{{ route('admin.master', ['jenis' => $key]) }}"
+                    class="inline-flex min-h-11 items-center rounded-xl px-3.5 text-sm font-medium no-underline transition {{ $key === $jenis ? 'nav-item-active border-l-4 border-primary text-ink' : 'text-ink-muted hover:bg-active-surface/60 hover:text-ink' }}"
+                    @if ($key === $jenis) aria-current="page" @endif
+                >
+                    {{ $info['label'] }}
+                </a>
+            @endforeach
+        </nav>
+
+        <div class="surface-card overflow-x-auto rounded-2xl">
+            <table class="min-w-full divide-y divide-border/70 text-left text-sm">
+                <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
+                    <tr>
+                        <th class="px-4 py-3">Kode</th>
+                        <th class="px-4 py-3">Nama</th>
+                        <th class="px-4 py-3">Status</th>
+                        <th class="px-4 py-3 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-border/60 bg-panel">
+                    @forelse ($items as $item)
+                        <tr>
+                            <td class="px-4 py-3 font-medium text-ink">{{ $item->kode }}</td>
+                            <td class="px-4 py-3 text-ink">{{ $item->nama }}</td>
+                            <td class="px-4 py-3 text-ink-muted">{{ $item->aktif ? 'Aktif' : 'Nonaktif' }}</td>
+                            <td class="px-4 py-3 text-right">
+                                <form method="POST" action="{{ route('admin.master.toggle', ['jenis' => $jenis, 'id' => $item->id]) }}">
+                                    @csrf
+                                    <x-button type="submit" variant="secondary">{{ $item->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="px-4 py-8 text-center text-ink-muted">Belum ada data.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <x-modal id="modal-master-create" :title="'Tambah '.$meta['label']" :open="$errors->any()" size="max-w-lg">
+        <form method="POST" action="{{ route('admin.master.store', ['jenis' => $jenis]) }}" class="space-y-4">
+            @csrf
+            <div>
+                <label for="kode" class="block text-xs font-semibold text-ink-muted">Kode</label>
+                <input id="kode" name="kode" type="text" maxlength="40" value="{{ old('kode') }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+            </div>
+            <div>
+                <label for="nama" class="block text-xs font-semibold text-ink-muted">Nama</label>
+                <input id="nama" name="nama" type="text" maxlength="150" value="{{ old('nama') }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+            </div>
+            @if ($jenis === 'asal')
+                <div>
+                    <label for="kategori" class="block text-xs font-semibold text-ink-muted">Kategori</label>
+                    <input id="kategori" name="kategori" type="text" maxlength="40" value="{{ old('kategori', 'eksternal') }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                </div>
+            @endif
+            @if (in_array($jenis, ['disposisi', 'sifat', 'status'], true))
+                <div>
+                    <label for="urutan" class="block text-xs font-semibold text-ink-muted">Urutan</label>
+                    <input id="urutan" name="urutan" type="number" min="0" value="{{ old('urutan', 0) }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                </div>
+            @endif
+            @if ($jenis === 'sifat')
+                <label class="inline-flex min-h-11 items-center gap-2 text-sm text-ink">
+                    <input type="checkbox" name="rahasia" value="1" class="h-4 w-4">
+                    <span>Rahasia</span>
+                </label>
+            @endif
+            @if ($jenis === 'status')
+                <label class="inline-flex min-h-11 items-center gap-2 text-sm text-ink">
+                    <input type="checkbox" name="bisa_dipilih_kirim" value="1" class="h-4 w-4">
+                    <span>Tampil di dialog Kirim</span>
+                </label>
+            @endif
+            <div class="flex justify-end gap-2 pt-2">
+                <x-button type="button" variant="secondary" data-close-modal="modal-master-create">Batal</x-button>
+                <x-button type="submit" variant="primary">Simpan</x-button>
+            </div>
+        </form>
+    </x-modal>
+</x-layout.app>

@@ -1,4 +1,9 @@
 @php
+    /** @var \App\Models\Letter $surat */
+    /** @var \App\Models\Unit $fakultas */
+    /** @var bool $canDraft */
+    /** @var bool $canInitial */
+    /** @var bool $canSign */
     $tahapLabel = match ($surat->tahap_balasan) {
         'konsep' => 'Konsep diunggah',
         'paraf' => 'Sudah diparaf',
@@ -15,9 +20,12 @@
                 <h1 class="text-2xl font-semibold tracking-tight text-ink">Dokumen Surat</h1>
                 <p class="mt-1 text-sm text-ink-muted">{{ $surat->perihal }} · {{ $fakultas->nama }} · Tahap balasan: <strong class="text-ink">{{ $tahapLabel }}</strong></p>
             </div>
-            <a href="{{ route('letters.incoming') }}" class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-medium text-ink no-underline">
-                Kembali ke Surat Masuk
-            </a>
+            <div class="flex flex-wrap gap-2">
+                <x-button type="button" variant="primary" data-open-modal="modal-doc-upload">+ Unggah Berkas</x-button>
+                <a href="{{ route('letters.incoming') }}" class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-medium text-ink no-underline">
+                    Kembali
+                </a>
+            </div>
         </div>
 
         @if (session('status'))
@@ -37,36 +45,6 @@
                 {{ $errors->first() }}
             </div>
         @endif
-
-        <form method="POST" action="{{ route('documents.store', ['surat' => $surat->id]) }}" enctype="multipart/form-data" class="surface-card space-y-4 rounded-2xl p-5">
-            @csrf
-            <h2 class="text-sm font-semibold text-ink">Unggah Berkas Baru</h2>
-            <p class="text-xs text-ink-muted">
-                Berkas disimpan privat di luar direktori publik (maks. 10 MB). Format: Lampiran (PDF/DOC/DOCX/JPG/PNG), Konsep (DOCX), Paraf &amp; Final (PDF).
-            </p>
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                    <label for="jenis" class="block text-xs font-semibold text-ink-muted">Tahap / Jenis Berkas</label>
-                    <select id="jenis" name="jenis" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
-                        <option value="lampiran_awal">Lampiran Surat</option>
-                        <option value="konsep">Konsep Balasan (DOCX){{ $canDraft ? '' : ' - butuh izin reply.draft' }}</option>
-                        <option value="paraf">Paraf Balasan (PDF){{ $canInitial ? '' : ' - butuh izin reply.initial' }}</option>
-                        <option value="final">Balasan Final / TTD (PDF){{ $canSign ? '' : ' - butuh izin letter.sign' }}</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="judul" class="block text-xs font-semibold text-ink-muted">Judul (opsional)</label>
-                    <input id="judul" name="judul" type="text" maxlength="180" placeholder="Mis. Lampiran Permohonan" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
-                </div>
-                <div>
-                    <label for="berkas" class="block text-xs font-semibold text-ink-muted">Pilih Berkas</label>
-                    <input id="berkas" name="berkas" type="file" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink" required>
-                </div>
-            </div>
-            <div>
-                <x-button type="submit" variant="primary">Unggah Berkas</x-button>
-            </div>
-        </form>
 
         <section class="surface-card overflow-x-auto rounded-2xl">
             <div class="border-b border-border/70 px-5 py-3.5">
@@ -122,4 +100,34 @@
             @endif
         </section>
     </div>
+
+    <x-modal id="modal-doc-upload" title="Unggah Berkas Baru" :open="$errors->any()" size="max-w-lg">
+        <form method="POST" action="{{ route('documents.store', ['surat' => $surat->id]) }}" enctype="multipart/form-data" class="space-y-4">
+            @csrf
+            <p class="text-xs text-ink-muted">
+                Berkas disimpan privat di luar direktori publik (maks. 10 MB). Format: Lampiran (PDF/DOC/DOCX/JPG/PNG), Konsep (DOCX), Paraf &amp; Final (PDF).
+            </p>
+            <div>
+                <label for="jenis" class="block text-xs font-semibold text-ink-muted">Tahap / Jenis Berkas</label>
+                <select id="jenis" name="jenis" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+                    <option value="lampiran_awal">Lampiran Surat</option>
+                    <option value="konsep">Konsep Balasan (DOCX){{ $canDraft ? '' : ' - butuh izin reply.draft' }}</option>
+                    <option value="paraf">Paraf Balasan (PDF){{ $canInitial ? '' : ' - butuh izin reply.initial' }}</option>
+                    <option value="final">Balasan Final / TTD (PDF){{ $canSign ? '' : ' - butuh izin letter.sign' }}</option>
+                </select>
+            </div>
+            <div>
+                <label for="judul" class="block text-xs font-semibold text-ink-muted">Judul (opsional)</label>
+                <input id="judul" name="judul" type="text" maxlength="180" placeholder="Mis. Lampiran Permohonan" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+            </div>
+            <div>
+                <label for="berkas" class="block text-xs font-semibold text-ink-muted">Pilih Berkas</label>
+                <input id="berkas" name="berkas" type="file" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink" required>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <x-button type="button" variant="secondary" data-close-modal="modal-doc-upload">Batal</x-button>
+                <x-button type="submit" variant="primary">Unggah Berkas</x-button>
+            </div>
+        </form>
+    </x-modal>
 </x-layout.app>

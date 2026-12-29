@@ -9,13 +9,16 @@
 
 <x-layout.app :title="$label.' - Register Surat Keluar'">
     <div class="space-y-6">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-semibold tracking-tight text-ink">{{ $label }}</h1>
                 <p class="mt-1 text-sm text-ink-muted">
                     {{ $fakultas->nama ?? '' }} · Status SOP: {{ $sopStatus }}.
                 </p>
             </div>
+            <x-button type="button" variant="primary" data-open-modal="modal-outgoing-create">
+                + Tambah {{ $label }}
+            </x-button>
         </div>
 
         @if (session('status'))
@@ -48,76 +51,11 @@
             @endforeach
         </nav>
 
-        <details class="surface-card rounded-2xl p-5" @if ($errors->any()) open @endif>
-            <summary class="cursor-pointer list-none text-sm font-semibold text-ink">
-                + Tambah {{ $label }} Baru (Alokasi Nomor Resmi Otomatis)
-            </summary>
-            <form method="POST" action="{{ route('outgoing.store', ['jenis' => $jenis]) }}" class="mt-4 space-y-4">
-                @csrf
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <div>
-                        <label for="tanggal_keluar" class="block text-xs font-semibold text-ink-muted">Tanggal Keluar</label>
-                        <input id="tanggal_keluar" name="tanggal_keluar" type="date" value="{{ old('tanggal_keluar', now('Asia/Jakarta')->toDateString()) }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
-                    </div>
-                    <div>
-                        <label for="ruang_lingkup_bidang" class="block text-xs font-semibold text-ink-muted">Mode Seri Bidang</label>
-                        <select id="ruang_lingkup_bidang" name="ruang_lingkup_bidang" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
-                            <option value="ALL" @selected(old('ruang_lingkup_bidang') === 'ALL')>ALL (Gabungan)</option>
-                            <option value="AF1" @selected(old('ruang_lingkup_bidang') === 'AF1')>AF1</option>
-                            <option value="AF2" @selected(old('ruang_lingkup_bidang') === 'AF2')>AF2</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="atas_permintaan" class="block text-xs font-semibold text-ink-muted">Atas Permintaan (opsional)</label>
-                        <input id="atas_permintaan" name="atas_permintaan" type="text" value="{{ old('atas_permintaan') }}" maxlength="180" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
-                    </div>
-                    <div>
-                        <label for="pengambil_nomor_pegawai_id" class="block text-xs font-semibold text-ink-muted">Pengambil Nomor</label>
-                        <select id="pengambil_nomor_pegawai_id" name="pengambil_nomor_pegawai_id" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
-                            <option value="">Otomatis (pegawai login)</option>
-                            @foreach ($employees ?? [] as $emp)
-                                <option value="{{ $emp->id }}" @selected((int) old('pengambil_nomor_pegawai_id') === $emp->id)>{{ $emp->nama_lengkap }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label for="pembuat_naskah_pegawai_id" class="block text-xs font-semibold text-ink-muted">Pembuat Naskah (opsional)</label>
-                        <select id="pembuat_naskah_pegawai_id" name="pembuat_naskah_pegawai_id" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
-                            <option value="">Pilih pegawai</option>
-                            @foreach ($employees ?? [] as $emp)
-                                <option value="{{ $emp->id }}" @selected((int) old('pembuat_naskah_pegawai_id') === $emp->id)>{{ $emp->nama_lengkap }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label for="penandatangan_jabatan_id" class="block text-xs font-semibold text-ink-muted">Penandatangan (opsional)</label>
-                        <select id="penandatangan_jabatan_id" name="penandatangan_jabatan_id" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
-                            <option value="">Pilih jabatan</option>
-                            @foreach ($positions ?? [] as $pos)
-                                <option value="{{ $pos->id }}" @selected((int) old('penandatangan_jabatan_id') === $pos->id)>{{ $pos->nama }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                        <label for="tentang" class="block text-xs font-semibold text-ink-muted">Tentang / Perihal</label>
-                        <input id="tentang" name="tentang" type="text" value="{{ old('tentang') }}" maxlength="255" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
-                    </div>
-                    <div>
-                        <label for="tujuan_teks" class="block text-xs font-semibold text-ink-muted">Tujuan Surat (opsional)</label>
-                        <input id="tujuan_teks" name="tujuan_teks" type="text" value="{{ old('tujuan_teks') }}" maxlength="255" placeholder="Mis. Rektorat UNSRI / Instansi Tujuan" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
-                    </div>
-                </div>
-                <x-button type="submit" variant="primary">Simpan &amp; Terbitkan Nomor</x-button>
-            </form>
-        </details>
-
         <div class="surface-card overflow-x-auto rounded-2xl">
             @if ($items->isEmpty())
                 <div class="px-6 py-12 text-center">
                     <p class="text-sm font-medium text-ink">Belum ada data pada register {{ $label }}.</p>
-                    <p class="mt-1 text-xs text-ink-muted">Gunakan tombol + Tambah di atas untuk mengalokasikan nomor surat resmi pertama.</p>
+                    <p class="mt-1 text-xs text-ink-muted">Klik tombol + Tambah di kanan atas untuk mengalokasikan nomor surat resmi pertama.</p>
                 </div>
             @else
                 <table class="w-full min-w-[960px] border-collapse text-left text-sm">
@@ -172,4 +110,67 @@
             @endif
         </div>
     </div>
+
+    <x-modal id="modal-outgoing-create" :title="'Tambah '.$label.' Baru'" :open="$errors->any()" size="max-w-2xl">
+        <form method="POST" action="{{ route('outgoing.store', ['jenis' => $jenis]) }}" class="space-y-4">
+            @csrf
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="tanggal_keluar" class="block text-xs font-semibold text-ink-muted">Tanggal Keluar</label>
+                    <input id="tanggal_keluar" name="tanggal_keluar" type="date" value="{{ old('tanggal_keluar', now('Asia/Jakarta')->toDateString()) }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+                </div>
+                <div>
+                    <label for="ruang_lingkup_bidang" class="block text-xs font-semibold text-ink-muted">Mode Seri Bidang</label>
+                    <select id="ruang_lingkup_bidang" name="ruang_lingkup_bidang" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                        <option value="ALL" @selected(old('ruang_lingkup_bidang') === 'ALL')>ALL (Gabungan)</option>
+                        <option value="AF1" @selected(old('ruang_lingkup_bidang') === 'AF1')>AF1</option>
+                        <option value="AF2" @selected(old('ruang_lingkup_bidang') === 'AF2')>AF2</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="pengambil_nomor_pegawai_id" class="block text-xs font-semibold text-ink-muted">Pengambil Nomor</label>
+                    <select id="pengambil_nomor_pegawai_id" name="pengambil_nomor_pegawai_id" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                        <option value="">Otomatis (pegawai login)</option>
+                        @foreach ($employees ?? [] as $emp)
+                            <option value="{{ $emp->id }}" @selected((int) old('pengambil_nomor_pegawai_id') === $emp->id)>{{ $emp->nama_lengkap }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="pembuat_naskah_pegawai_id" class="block text-xs font-semibold text-ink-muted">Pembuat Naskah (opsional)</label>
+                    <select id="pembuat_naskah_pegawai_id" name="pembuat_naskah_pegawai_id" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                        <option value="">Pilih pegawai</option>
+                        @foreach ($employees ?? [] as $emp)
+                            <option value="{{ $emp->id }}" @selected((int) old('pembuat_naskah_pegawai_id') === $emp->id)>{{ $emp->nama_lengkap }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="atas_permintaan" class="block text-xs font-semibold text-ink-muted">Atas Permintaan (opsional)</label>
+                    <input id="atas_permintaan" name="atas_permintaan" type="text" value="{{ old('atas_permintaan') }}" maxlength="180" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                </div>
+                <div>
+                    <label for="penandatangan_jabatan_id" class="block text-xs font-semibold text-ink-muted">Penandatangan (opsional)</label>
+                    <select id="penandatangan_jabatan_id" name="penandatangan_jabatan_id" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                        <option value="">Pilih jabatan</option>
+                        @foreach ($positions ?? [] as $pos)
+                            <option value="{{ $pos->id }}" @selected((int) old('penandatangan_jabatan_id') === $pos->id)>{{ $pos->nama }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label for="tentang" class="block text-xs font-semibold text-ink-muted">Tentang / Perihal</label>
+                <input id="tentang" name="tentang" type="text" value="{{ old('tentang') }}" maxlength="255" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+            </div>
+            <div>
+                <label for="tujuan_teks" class="block text-xs font-semibold text-ink-muted">Tujuan Surat (opsional)</label>
+                <input id="tujuan_teks" name="tujuan_teks" type="text" value="{{ old('tujuan_teks') }}" maxlength="255" placeholder="Mis. Rektorat UNSRI / Instansi Tujuan" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <x-button type="button" variant="secondary" data-close-modal="modal-outgoing-create">Batal</x-button>
+                <x-button type="submit" variant="primary">Simpan &amp; Terbitkan Nomor</x-button>
+            </div>
+        </form>
+    </x-modal>
 </x-layout.app>
