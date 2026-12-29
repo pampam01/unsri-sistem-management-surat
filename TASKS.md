@@ -37,6 +37,6 @@ Rules:
 | T27 | WhatsApp | R27 · Worker crash or duplicate deliveries | done | [tasks/T27.md](tasks/T27.md) |
 | T28 | Dashboard | R28 · Wrong totals or cross-unit cached data | done | [tasks/T28.md](tasks/T28.md) |
 | T29 | Reports | R29 · Export leakage or excessive memory | done | [tasks/T29.md](tasks/T29.md) |
-| T30 | Legacy import | R30 · Mismatched counts or missing files | pending | [tasks/T30.md](tasks/T30.md) |
+| T30 | Legacy import | R30 · Mismatched counts or missing files | done | [tasks/T30.md](tasks/T30.md) |
 | T31 | Performance | R31 · Slow tabs or N+1 queries | pending | [tasks/T31.md](tasks/T31.md) |
 | T32 | Release rehearsal | R32 · Undetected regression or unrecoverable deployment | pending | [tasks/T32.md](tasks/T32.md) |

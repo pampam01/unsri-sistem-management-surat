@@ -443,17 +443,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R30 — Mismatched counts or missing files
 - **Task:** T30
 - **Severity:** High
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U15: run legacy import twice and restore snapshot; check ambiguous records.
-- **Expected Behavior:** Idempotent import, zero duplicate rows, ambiguous records quarantined, zero notifications sent.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U15: run `esurat:import-legacy --dry-run` (verify 0 writes), then run twice on synthetic JSON snapshot with colliding `P-10` positions (`PPID FT 2`, `Kehumasan`), `2026` series max `575`, `2027` rollover, ambiguous `AF2` series, leading-zero `0575/UN9.FT/SK.AF.AF1/2026`, and missing file row (`file_exists: false`).
+- **Expected Behavior:** Idempotent import, zero duplicate rows, ambiguous `P-10` and series quarantined/frozen, leading zeros preserved, rollover clean, zero notifications emitted.
+- **Observed Behavior:** `LegacyImportTest` passed on first run.
 - **Impact:** Broken migration counts or lost historical attachments.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `karantina_impor_lama` table (`uq_karantina_asal_id_lama`), `LegacyImportQuarantine` model, and `esurat:import-legacy` Artisan command (`--dry-run`, idempotent upsert, zero outbox/job emission, reconciliation summary).
+- **Regression Test:** `tests/Feature/Migration/LegacyImportTest.php`
+- **Retest Evidence:** `php artisan test` -> `72 passed (645 assertions)` in `92.55s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-30 WIB).
 
 ## R31 — Slow tabs or N+1 queries
 - **Task:** T31
