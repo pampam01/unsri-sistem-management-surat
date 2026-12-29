@@ -182,3 +182,41 @@
     border: 1px solid rgba(198, 160, 57, 0.28);
     box-shadow: 0 4px 12px -4px rgba(115, 85, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
+
+#qr-receipt-card {
+    display: none;
+}
+
+@media print {
+    body.print-qr-only {
+        background: #FFFFFF !important;
+    }
+
+    body.print-qr-only .skip-link,
+    body.print-qr-only #app-sidebar,
+    body.print-qr-only #sidebar-backdrop,
+    body.print-qr-only .glass-topbar,
+    body.print-qr-only footer,
+    body.print-qr-only .no-qr-print {
+        display: none !important;
+    }
+
+    body.print-qr-only main {
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    body.print-qr-only #qr-receipt-card {
+        display: block !important;
+        width: 100%;
+        max-width: 380px;
+        margin: 24px auto !important;
+        padding: 24px !important;
+        border: 1.5px solid #20252D !important;
+        border-radius: 12px !important;
+        background: #FFFFFF !important;
+        box-shadow: none !important;
+        text-align: center;
+        page-break-inside: avoid;
+    }
+}

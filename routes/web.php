@@ -5,12 +5,12 @@ use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\DocumentUploadController;
 use App\Http\Controllers\Letter\LetterWorkflowController;
 use App\Http\Controllers\Letter\TransferController;
+use App\Http\Controllers\OutgoingLetterController;
 use App\Http\Controllers\PublicTrackingController;
 use App\Http\Controllers\ReportController;
 use App\Models\DispositionInstruction;
 use App\Models\LetterStatus;
 use App\Models\OutboxMessage;
-use App\Models\OutgoingLetter;
 use App\Models\Position;
 use App\Models\Unit;
 use App\Queries\DashboardSummaryQuery;
@@ -113,36 +113,11 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
         return view('letters.incoming', ['items' => $items]);
     })->name('letters.incoming');
 
-    Route::get('/surat-keluar/{jenis?}', function (Request $request, string $jenis = 'sk_dekan') {
-        $allTypes = config('outgoing_registers.types', []);
-        if (! isset($allTypes[$jenis])) {
-            abort(404, 'Jenis register surat keluar tidak dikenal.');
-        }
-
-        $user = $request->user();
-        $position = $user->jabatan_aktif_id !== null ? Position::query()->with('unit')->find($user->jabatan_aktif_id) : null;
-        $unit = $position?->unit;
-        $fakultasId = $unit !== null && $unit->jenis === Unit::JENIS_PRODI && $unit->induk_id !== null
-            ? (int) $unit->induk_id
-            : (int) ($unit?->id ?? 0);
-
-        $items = $fakultasId > 0
-            ? OutgoingLetter::query()
-                ->where('fakultas_id', $fakultasId)
-                ->where('jenis_register', $jenis)
-                ->orderByDesc('tanggal_keluar')
-                ->orderByDesc('id')
-                ->limit(50)
-                ->get()
-            : collect();
-
-        return view('outgoing.index', [
-            'jenis' => $jenis,
-            'registerConfig' => $allTypes[$jenis],
-            'allTypes' => $allTypes,
-            'items' => $items,
-        ]);
-    })->name('outgoing.index');
+    Route::get('/surat-keluar/detail/{outgoing}', [OutgoingLetterController::class, 'show'])->name('outgoing.show');
+    Route::post('/surat-keluar/detail/{outgoing}/meta', [OutgoingLetterController::class, 'updateMetadata'])->name('outgoing.update-meta');
+    Route::post('/surat-keluar/detail/{outgoing}/batal', [OutgoingLetterController::class, 'cancel'])->name('outgoing.cancel');
+    Route::get('/surat-keluar/{jenis?}', [OutgoingLetterController::class, 'index'])->name('outgoing.index');
+    Route::post('/surat-keluar/{jenis}', [OutgoingLetterController::class, 'store'])->name('outgoing.store');
 
     Route::get('/laporan/rekap-bulanan', [ReportController::class, 'recap'])->name('reports.recap');
     Route::get('/laporan/rekap-bulanan/csv', [ReportController::class, 'exportCsv'])->name('reports.recap.csv');

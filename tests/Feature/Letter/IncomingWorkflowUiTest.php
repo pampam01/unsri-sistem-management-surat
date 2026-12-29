@@ -58,12 +58,14 @@ class IncomingWorkflowUiTest extends TestCase
 
         $oldToken = (string) session('qr_token_once');
 
-        // Detail page renders full metadata & cross-faculty PPID FE gets 403.
+        // Detail page renders full metadata & real SVG QR code; cross-faculty PPID FE gets 403.
         $this->actingAs($ppidFt)
             ->get(route('letters.show', ['surat' => $letter->id]))
             ->assertOk()
             ->assertSee('Uji Registrasi UI Lengkap', false)
-            ->assertSee('15/12/2026', false);
+            ->assertSee('15/12/2026', false)
+            ->assertSee('<svg', false)
+            ->assertSee('viewBox', false);
 
         $this->actingAs($ppidFe)
             ->get(route('letters.show', ['surat' => $letter->id]))

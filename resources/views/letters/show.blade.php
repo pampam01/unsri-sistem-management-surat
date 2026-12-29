@@ -13,7 +13,30 @@
 @endphp
 
 <x-layout.app :title="'Detail - '.$surat->perihal">
-    <div class="space-y-6">
+    @if (session('qr_token_once'))
+        @php
+            $qrPrintUrl = route('tracking.token', ['token' => session('qr_token_once')]);
+        @endphp
+        <div id="qr-receipt-card" aria-hidden="true">
+            <div style="display:flex;align-items:center;justify-content:center;gap:10px;border-bottom:1.5px solid #20252D;padding-bottom:12px;margin-bottom:16px;">
+                <img src="{{ asset('images/logo-unsri.png') }}" alt="Logo Universitas Sriwijaya" width="40" height="40" style="width:40px;height:40px;object-fit:contain;">
+                <div style="text-align:left;">
+                    <div style="font-size:14px;font-weight:700;color:#20252D;">E-SURAT UNSRI</div>
+                    <div style="font-size:11px;color:#515B68;">Bukti Pelacakan QR · {{ $fakultas->nama }}</div>
+                </div>
+            </div>
+            <div style="font-size:16px;font-weight:700;color:#20252D;">{{ $registrasi?->nomor_arsip ?? '-' }}</div>
+            <div style="font-size:12px;color:#20252D;margin-top:4px;">{{ $surat->perihal }}</div>
+            <div style="font-size:11px;color:#515B68;margin-top:2px;">Terdaftar: {{ $registrasi ? \App\Support\LetterTiming::formatWib($registrasi->terdaftar_pada) : '-' }}</div>
+            <div style="display:inline-flex;padding:12px;margin:16px auto;border:1px solid #D9DEE5;border-radius:12px;background:#fff;">
+                {!! \App\Support\QrSvg::render($qrPrintUrl, 220) !!}
+            </div>
+            <div style="font-size:11px;color:#20252D;font-weight:600;">Pindai QR Code untuk melacak status surat</div>
+            <div style="font-size:10px;color:#515B68;margin-top:6px;word-break:break-all;">{{ $qrPrintUrl }}</div>
+        </div>
+    @endif
+
+    <div class="no-qr-print space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div class="min-w-0">
                 <h1 class="text-2xl font-semibold tracking-tight text-ink">{{ $surat->perihal }}</h1>
@@ -43,16 +66,91 @@
         @endif
 
         @if (session('qr_token_once'))
-            <div role="status" class="surface-card rounded-2xl border-l-4 border-primary p-4 text-sm text-ink">
-                <p class="font-semibold">Token QR Pelacakan (tampil sekali, disimpan sebagai hash SHA-256):</p>
-                <p class="mt-1 break-all font-mono text-xs text-ink-muted">{{ session('qr_token_once') }}</p>
-                <p class="mt-2">
-                    Tautan pelacakan:
-                    <a href="{{ route('tracking.token', ['token' => session('qr_token_once')]) }}" class="font-medium underline text-ink">
-                        {{ route('tracking.token', ['token' => session('qr_token_once')]) }}
-                    </a>
-                </p>
+            @php
+                $qrUrl = route('tracking.token', ['token' => session('qr_token_once')]);
+            @endphp
+            <div role="status" class="surface-card rounded-2xl border-l-4 border-primary p-5 text-sm text-ink">
+                <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+                    <div class="inline-flex shrink-0 flex-col items-center rounded-2xl border border-border bg-panel p-3">
+                        {!! \App\Support\QrSvg::render($qrUrl, 180) !!}
+                        <span class="mt-2 text-xs font-medium text-ink-muted">Pindai untuk lacak</span>
+                    </div>
+                    <div class="min-w-0 space-y-2">
+                        <p class="font-semibold">Bukti QR Code Pelacakan (tampil sekali, disimpan sebagai hash SHA-256)</p>
+                        <p class="text-xs text-ink-muted">Cetak atau simpan kode QR ini sekarang. Setelah halaman dimuat ulang, token mentah tidak dapat ditampilkan kembali demi keamanan.</p>
+                        <p class="break-all font-mono text-xs text-ink-muted">{{ session('qr_token_once') }}</p>
+                        <p class="break-all">
+                            <a href="{{ $qrUrl }}" class="font-medium text-ink underline">{{ $qrUrl }}</a>
+                        </p>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button
+                                type="button"
+                                id="btn-download-qr-png"
+                                data-filename="qr-{{ \Illuminate\Support\Str::slug($registrasi?->nomor_arsip ?? 'surat-'.$surat->id) }}.png"
+                                class="btn-gold inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-ink"
+                            >
+                                Simpan QR (PNG)
+                            </button>
+                            <button
+                                type="button"
+                                onclick="document.body.classList.add('print-qr-only'); window.print();"
+                                class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-medium text-ink"
+                            >
+                                Cetak
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
+            <script>
+                (function () {
+                    const dlBtn = document.getElementById('btn-download-qr-png');
+                    if (dlBtn) {
+                        dlBtn.addEventListener('click', function () {
+                            const svg = document.querySelector('#qr-receipt-card svg');
+                            if (!svg) return;
+                            const clone = svg.cloneNode(true);
+                            clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+                            clone.setAttribute('width', '448');
+                            clone.setAttribute('height', '448');
+
+                            const svgString = new XMLSerializer().serializeToString(clone);
+                            const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+                            const url = URL.createObjectURL(blob);
+                            const img = new Image();
+
+                            img.onload = function () {
+                                // Fixed 512x512 square PNG with white quiet-zone padding for reliable scanning.
+                                const canvas = document.createElement('canvas');
+                                canvas.width = 512;
+                                canvas.height = 512;
+                                const ctx = canvas.getContext('2d');
+                                ctx.fillStyle = '#FFFFFF';
+                                ctx.fillRect(0, 0, 512, 512);
+                                ctx.drawImage(img, 32, 32, 448, 448);
+                                URL.revokeObjectURL(url);
+
+                                canvas.toBlob(function (pngBlob) {
+                                    if (!pngBlob) return;
+                                    const link = document.createElement('a');
+                                    link.href = URL.createObjectURL(pngBlob);
+                                    link.download = dlBtn.getAttribute('data-filename') || 'qr-surat.png';
+                                    document.body.appendChild(link);
+                                    link.click();
+                                    link.remove();
+                                    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+                                }, 'image/png');
+                            };
+
+                            img.src = url;
+                        });
+                    }
+
+                    window.addEventListener('afterprint', function () {
+                        document.body.classList.remove('print-qr-only');
+                    });
+                })();
+            </script>
         @endif
 
         @if ($errors->any())

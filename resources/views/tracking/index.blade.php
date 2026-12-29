@@ -84,22 +84,56 @@
             >
                 <div class="space-y-4">
                     <div>
-                        <h2 class="text-sm font-semibold text-ink">Lacak via Token QR</h2>
-                        <p class="mt-0.5 text-xs text-ink-muted">Tempel kode token dari bukti QR pengajuan surat, atau buka langsung tautan QR dari kamera ponsel Anda.</p>
+                        <h2 class="text-sm font-semibold text-ink">Scan QR Code</h2>
+                        <p class="mt-0.5 text-xs text-ink-muted">Arahkan kamera ke kotak QR Code bukti surat, unggah foto/screenshot QR, atau tempel token.</p>
                     </div>
-                    <div>
-                        <label for="qr-token-input" class="block text-xs font-semibold text-ink-muted">Token Bukti QR</label>
-                        <input
-                            id="qr-token-input"
-                            type="text"
-                            placeholder="Masukkan token QR"
-                            autocomplete="off"
-                            class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink"
-                            required
+
+                    <div class="flex flex-wrap gap-2">
+                        <x-button
+                            type="button"
+                            id="qr-scan-btn"
+                            variant="primary"
+                            data-tracking-base="{{ url('/lacak') }}"
+                            class="flex-1"
                         >
+                            Scan Kamera QR
+                        </x-button>
+                        <label
+                            for="qr-file-input"
+                            class="btn-secondary inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl px-4 text-sm font-medium text-ink"
+                        >
+                            Unggah Gambar QR
+                            <input id="qr-file-input" type="file" accept="image/*" class="sr-only">
+                        </label>
+                    </div>
+
+                    <div id="qr-camera-panel" class="hidden space-y-2">
+                        <div class="relative overflow-hidden rounded-2xl border border-border bg-ink">
+                            <video id="qr-video" playsinline muted class="aspect-square w-full object-cover"></video>
+                            <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                                <div class="h-44 w-44 rounded-2xl border-2 border-primary"></div>
+                            </div>
+                        </div>
+                        <x-button type="button" id="qr-stop-btn" variant="secondary" class="w-full">Tutup Kamera</x-button>
+                    </div>
+
+                    <p id="qr-scan-status" role="status" class="hidden rounded-xl bg-active-surface px-3 py-2 text-xs font-medium text-ink"></p>
+
+                    <div class="border-t border-border/70 pt-3">
+                        <label for="qr-token-input" class="block text-xs font-semibold text-ink-muted">Atau masukkan Token QR manual</label>
+                        <div class="mt-1.5 flex gap-2">
+                            <input
+                                id="qr-token-input"
+                                type="text"
+                                placeholder="Token QR"
+                                autocomplete="off"
+                                class="field-control block min-h-11 min-w-0 flex-1 rounded-xl px-3.5 py-2 text-sm text-ink"
+                                required
+                            >
+                            <x-button type="submit" variant="secondary">Buka</x-button>
+                        </div>
                     </div>
                 </div>
-                <x-button type="submit" variant="secondary" class="w-full">Buka Status QR</x-button>
             </form>
         </div>
 
