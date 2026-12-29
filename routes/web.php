@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\Letter\TransferController;
 use App\Http\Controllers\PublicTrackingController;
+use App\Http\Controllers\ReportController;
 use App\Models\DispositionInstruction;
 use App\Models\LetterStatus;
 use App\Models\OutboxMessage;
@@ -130,6 +131,10 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
             'items' => $items,
         ]);
     })->name('outgoing.index');
+
+    Route::get('/laporan/rekap-bulanan', [ReportController::class, 'recap'])->name('reports.recap');
+    Route::get('/laporan/rekap-bulanan/csv', [ReportController::class, 'exportCsv'])->name('reports.recap.csv');
+    Route::get('/laporan/disposisi/{surat}', [ReportController::class, 'dispositionPrint'])->name('reports.disposition.print');
 
     Route::get('/notifikasi/belum-dibaca', function (Request $request) {
         $user = $request->user();

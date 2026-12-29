@@ -428,17 +428,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R29 — Export leakage or excessive memory
 - **Task:** T29
 - **Severity:** High
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** U17: test monthly boundaries, print dispositions, large filters, and spreadsheet-safe text.
-- **Expected Behavior:** Scoped exports, bounded memory streaming, formula-injection-safe CSV/XLSX text.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** U17: seed FT letters at `2026-11-30 16:59:59 UTC`, `17:00:00 UTC`, `2026-12-31 16:59:59 UTC`, `17:00:00 UTC` plus FE letter inside Dec 2026; include formula payloads (`=CMD|...`, `+628123`, `@SUM(A1:A2)`, `-2+3`, leading-space `  =HYPERLINK(...)`); tamper `?fakultas_id=`; test invalid month (`422`), printable disposition cross-faculty (`403`), and revoked assignment (`403`).
+- **Expected Behavior:** Scoped exports, bounded memory streaming (`chunkById(200)`), accurate half-open WIB month boundaries, formula-injection-safe CSV text, `private, no-store` & `nosniff` headers.
+- **Observed Behavior:** Both `ReportsAndExportTest` cases passed on first run.
 - **Impact:** Data leakage or OOM during monthly recap exports.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `MonthlyRecapQuery` (`parseMonthRangeWib`, `baseQuery`, `csvSafe`), `ReportController` (`recap`, streamed `exportCsv` with `chunkById(200)`, `dispositionPrint`), `reports/recap.blade.php`, `reports/disposition-print.blade.php`, routes `/laporan/*`, and sidebar link.
+- **Regression Test:** `tests/Feature/Report/ReportsAndExportTest.php`
+- **Retest Evidence:** `php artisan test` -> `71 passed (628 assertions)` in `82.55s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-29 WIB).
 
 ## R30 — Mismatched counts or missing files
 - **Task:** T30

@@ -96,6 +96,19 @@
                                 <span>Surat Masuk</span>
                             </a>
                         </li>
+                        <li>
+                            <a
+                                href="{{ route('reports.recap') }}"
+                                @if (request()->routeIs('reports.*')) aria-current="page" @endif
+                                @class([
+                                    'flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-ink no-underline transition-all duration-150',
+                                    'nav-item-active border-l-4 border-primary' => request()->routeIs('reports.*'),
+                                    'border border-transparent hover:bg-active-surface/60' => ! request()->routeIs('reports.*'),
+                                ])
+                            >
+                                <span>Rekap Bulanan</span>
+                            </a>
+                        </li>
                     </ul>
                 </nav>
 
