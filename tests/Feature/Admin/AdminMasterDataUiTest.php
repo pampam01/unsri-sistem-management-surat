@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Models\Employee;
 use App\Models\LetterOrigin;
 use App\Models\OutboxMessage;
+use App\Models\Permission;
 use App\Models\Position;
 use App\Models\Role;
 use App\Models\Unit;
@@ -37,6 +38,9 @@ class AdminMasterDataUiTest extends TestCase
                 'kode' => 'HACK',
                 'nama' => 'Percobaan Tidak Sah',
             ])->assertForbidden();
+            $this->actingAs($user)->post(route('admin.roles.sync-permissions', ['role' => Role::query()->firstOrFail()->id]), [
+                'izin_ids' => [],
+            ])->assertForbidden();
         }
     }
 
@@ -65,17 +69,37 @@ class AdminMasterDataUiTest extends TestCase
         $asal = LetterOrigin::query()->where('kode', 'KEMDIK')->firstOrFail();
         $this->assertTrue($asal->aktif);
 
+        $this->actingAs($admin)->post(route('admin.master.update', ['jenis' => 'asal', 'id' => $asal->id]), [
+            'kode' => 'KEMDIK',
+            'nama' => 'Kemendikbudristek',
+            'kategori' => 'eksternal',
+        ])->assertRedirect()->assertSessionHas('status');
+        $this->assertSame('Kemendikbudristek', $asal->fresh()->nama);
+
         $this->actingAs($admin)->post(route('admin.master.toggle', ['jenis' => 'asal', 'id' => $asal->id]))
             ->assertRedirect()->assertSessionHas('status');
         $this->assertFalse($asal->fresh()->aktif);
 
-        // 2. Unit & colliding P-10 positions stay distinct.
+        // 2. Unit & colliding P-10 positions stay distinct, with edit and soft toggle.
         $this->actingAs($admin)->post(route('admin.units.store'), [
             'jenis' => 'prodi',
             'kode' => 'TS',
             'nama' => 'Teknik Sipil',
             'induk_id' => $ft->id,
         ])->assertRedirect()->assertSessionHas('status');
+
+        $ts = Unit::query()->where('kode', 'TS')->firstOrFail();
+        $this->actingAs($admin)->post(route('admin.units.update', ['unit' => $ts->id]), [
+            'jenis' => 'prodi',
+            'kode' => 'TS',
+            'nama' => 'Teknik Sipil & Lingkungan',
+            'induk_id' => $ft->id,
+        ])->assertRedirect()->assertSessionHas('status');
+        $this->assertSame('Teknik Sipil & Lingkungan', $ts->fresh()->nama);
+
+        $this->actingAs($admin)->post(route('admin.units.toggle', ['unit' => $ts->id]))
+            ->assertRedirect()->assertSessionHas('status');
+        $this->assertFalse($ts->fresh()->aktif);
 
         $this->actingAs($admin)->post(route('admin.positions.store'), [
             'unit_id' => $ft->id,
@@ -93,7 +117,24 @@ class AdminMasterDataUiTest extends TestCase
 
         $this->assertSame(2, Position::query()->where('kode', 'P-10')->count());
 
-        // 3. Employee & User creation stores properly hashed password (never plaintext/MD5).
+        $kehumasan = Position::query()->where('nama', 'Kehumasan')->firstOrFail();
+        $this->actingAs($admin)->post(route('admin.positions.update', ['position' => $kehumasan->id]), [
+            'unit_id' => $ft->id,
+            'kode' => 'P-10',
+            'nama' => 'Kehumasan & Protokol',
+            'jenis_jabatan' => 'staff',
+        ])->assertRedirect()->assertSessionHas('status');
+        $this->assertSame('Kehumasan & Protokol', $kehumasan->fresh()->nama);
+
+        $this->actingAs($admin)->post(route('admin.positions.toggle', ['position' => $kehumasan->id]))
+            ->assertRedirect()->assertSessionHas('status');
+        $this->assertFalse($kehumasan->fresh()->aktif);
+
+        $this->actingAs($admin)->post(route('admin.positions.toggle', ['position' => $kehumasan->id]))
+            ->assertRedirect()->assertSessionHas('status');
+        $this->assertTrue($kehumasan->fresh()->aktif);
+
+        // 3. Employee edit/toggle & User creation stores properly hashed password (never plaintext/MD5).
         $this->actingAs($admin)->post(route('admin.employees.store'), [
             'nip' => '199001012020011001',
             'nama_lengkap' => 'Pegawai Baru Uji',
@@ -101,8 +142,30 @@ class AdminMasterDataUiTest extends TestCase
         ])->assertRedirect()->assertSessionHas('status');
 
         $emp = Employee::query()->where('nama_lengkap', 'Pegawai Baru Uji')->firstOrFail();
-        $pos = Position::query()->where('nama', 'Kehumasan')->firstOrFail();
+        $this->actingAs($admin)->post(route('admin.employees.update', ['employee' => $emp->id]), [
+            'nip' => '199001012020011001',
+            'nama_lengkap' => 'Pegawai Baru Uji Revisi',
+            'nomor_telepon' => '081234567890',
+        ])->assertRedirect()->assertSessionHas('status');
+        $this->assertSame('Pegawai Baru Uji Revisi', $emp->fresh()->nama_lengkap);
+        $this->assertFalse($emp->fresh()->setuju_whatsapp);
+
+        $this->actingAs($admin)->post(route('admin.employees.toggle', ['employee' => $emp->id]))
+            ->assertRedirect()->assertSessionHas('status');
+        $this->assertFalse($emp->fresh()->aktif);
+
+        $this->actingAs($admin)->post(route('admin.employees.toggle', ['employee' => $emp->id]))
+            ->assertRedirect()->assertSessionHas('status');
+        $this->assertTrue($emp->fresh()->aktif);
+
+        $pos = Position::query()->where('nama', 'Kehumasan & Protokol')->firstOrFail();
         $role = Role::query()->where('kode', 'drafter')->firstOrFail();
+
+        $permIds = Permission::query()->limit(2)->pluck('id')->all();
+        $this->actingAs($admin)->post(route('admin.roles.sync-permissions', ['role' => $role->id]), [
+            'izin_ids' => $permIds,
+        ])->assertRedirect()->assertSessionHas('status');
+        $this->assertEqualsCanonicalizing($permIds, $role->fresh()->izin()->pluck('izin.id')->all());
 
         $this->actingAs($admin)->post(route('admin.users.store'), [
             'pegawai_id' => $emp->id,

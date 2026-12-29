@@ -28,6 +28,38 @@ class SaveReferenceMaster
      */
     public function handle(string $jenis, array $input): object
     {
+        $data = $this->payload($jenis, $input);
+        $data['aktif'] = true;
+
+        $modelClass = self::REGISTRY[$jenis]['model'];
+
+        return DB::transaction(static function () use ($modelClass, $data): object {
+            return $modelClass::create($data);
+        }, 3);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    public function update(string $jenis, int $id, array $input): object
+    {
+        $data = $this->payload($jenis, $input);
+        $modelClass = self::REGISTRY[$jenis]['model'];
+
+        return DB::transaction(static function () use ($modelClass, $id, $data): object {
+            $item = $modelClass::query()->findOrFail($id);
+            $item->update($data);
+
+            return $item;
+        }, 3);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private function payload(string $jenis, array $input): array
+    {
         if (! isset(self::REGISTRY[$jenis])) {
             throw new InvalidArgumentException("Jenis master data '{$jenis}' tidak dikenal.");
         }
@@ -35,7 +67,6 @@ class SaveReferenceMaster
         $data = [
             'kode' => trim((string) $input['kode']),
             'nama' => trim((string) $input['nama']),
-            'aktif' => true,
         ];
 
         if ($jenis === 'asal') {
@@ -50,8 +81,6 @@ class SaveReferenceMaster
             $data['bisa_dipilih_kirim'] = (bool) ($input['bisa_dipilih_kirim'] ?? false);
         }
 
-        $modelClass = self::REGISTRY[$jenis]['model'];
-
-        return DB::transaction(static fn (): object => $modelClass::create($data), 3);
+        return $data;
     }
 }

@@ -64,10 +64,13 @@
                             <td class="px-4 py-3 text-ink">{{ $item->nama }}</td>
                             <td class="px-4 py-3 text-ink-muted">{{ $item->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                             <td class="px-4 py-3 text-right">
-                                <form method="POST" action="{{ route('admin.master.toggle', ['jenis' => $jenis, 'id' => $item->id]) }}">
-                                    @csrf
-                                    <x-button type="submit" variant="secondary">{{ $item->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
-                                </form>
+                                <div class="inline-flex flex-wrap justify-end gap-2">
+                                    <x-button type="button" variant="secondary" :data-open-modal="'modal-master-edit-'.$item->id">Edit</x-button>
+                                    <form method="POST" action="{{ route('admin.master.toggle', ['jenis' => $jenis, 'id' => $item->id]) }}">
+                                        @csrf
+                                        <x-button type="submit" variant="secondary">{{ $item->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -80,9 +83,10 @@
         </div>
     </div>
 
-    <x-modal id="modal-master-create" :title="'Tambah '.$meta['label']" :open="$errors->any()" size="max-w-lg">
+    <x-modal id="modal-master-create" :title="'Tambah '.$meta['label']" :open="old('_modal') === 'modal-master-create' || ($errors->any() && old('_modal') === null)" size="max-w-lg">
         <form method="POST" action="{{ route('admin.master.store', ['jenis' => $jenis]) }}" class="space-y-4">
             @csrf
+            <input type="hidden" name="_modal" value="modal-master-create">
             <div>
                 <label for="kode" class="block text-xs font-semibold text-ink-muted">Kode</label>
                 <input id="kode" name="kode" type="text" maxlength="40" value="{{ old('kode') }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
@@ -121,4 +125,50 @@
             </div>
         </form>
     </x-modal>
+
+    @foreach ($items as $item)
+        @php $editModalId = 'modal-master-edit-'.$item->id; @endphp
+        <x-modal :id="$editModalId" :title="'Edit '.$meta['label']" :open="old('_modal') === $editModalId" size="max-w-lg">
+            <form method="POST" action="{{ route('admin.master.update', ['jenis' => $jenis, 'id' => $item->id]) }}" class="space-y-4">
+                @csrf
+                <input type="hidden" name="_modal" value="{{ $editModalId }}">
+                <div>
+                    <label for="kode_{{ $item->id }}" class="block text-xs font-semibold text-ink-muted">Kode</label>
+                    <input id="kode_{{ $item->id }}" name="kode" type="text" maxlength="40" value="{{ old('_modal') === $editModalId ? old('kode', $item->kode) : $item->kode }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+                </div>
+                <div>
+                    <label for="nama_{{ $item->id }}" class="block text-xs font-semibold text-ink-muted">Nama</label>
+                    <input id="nama_{{ $item->id }}" name="nama" type="text" maxlength="150" value="{{ old('_modal') === $editModalId ? old('nama', $item->nama) : $item->nama }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+                </div>
+                @if ($jenis === 'asal')
+                    <div>
+                        <label for="kategori_{{ $item->id }}" class="block text-xs font-semibold text-ink-muted">Kategori</label>
+                        <input id="kategori_{{ $item->id }}" name="kategori" type="text" maxlength="40" value="{{ old('_modal') === $editModalId ? old('kategori', $item->kategori ?? 'eksternal') : ($item->kategori ?? 'eksternal') }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                    </div>
+                @endif
+                @if (in_array($jenis, ['disposisi', 'sifat', 'status'], true))
+                    <div>
+                        <label for="urutan_{{ $item->id }}" class="block text-xs font-semibold text-ink-muted">Urutan</label>
+                        <input id="urutan_{{ $item->id }}" name="urutan" type="number" min="0" value="{{ old('_modal') === $editModalId ? old('urutan', $item->urutan ?? 0) : ($item->urutan ?? 0) }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                    </div>
+                @endif
+                @if ($jenis === 'sifat')
+                    <label class="inline-flex min-h-11 items-center gap-2 text-sm text-ink">
+                        <input type="checkbox" name="rahasia" value="1" class="h-4 w-4" @checked($item->rahasia ?? false)>
+                        <span>Rahasia</span>
+                    </label>
+                @endif
+                @if ($jenis === 'status')
+                    <label class="inline-flex min-h-11 items-center gap-2 text-sm text-ink">
+                        <input type="checkbox" name="bisa_dipilih_kirim" value="1" class="h-4 w-4" @checked($item->bisa_dipilih_kirim ?? false)>
+                        <span>Tampil di dialog Kirim</span>
+                    </label>
+                @endif
+                <div class="flex justify-end gap-2 pt-2">
+                    <x-button type="button" variant="secondary" :data-close-modal="$editModalId">Batal</x-button>
+                    <x-button type="submit" variant="primary">Simpan Perubahan</x-button>
+                </div>
+            </form>
+        </x-modal>
+    @endforeach
 </x-layout.app>

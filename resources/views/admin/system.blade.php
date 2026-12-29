@@ -68,7 +68,7 @@
             <div class="surface-card overflow-x-auto rounded-2xl">
                 <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                     <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
-                        <tr><th class="px-4 py-3">Jenis</th><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Induk</th><th class="px-4 py-3">Status</th></tr>
+                        <tr><th class="px-4 py-3">Jenis</th><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Induk</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr>
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @foreach ($units as $u)
@@ -78,15 +78,25 @@
                                 <td class="px-4 py-3 text-ink">{{ $u->nama }}</td>
                                 <td class="px-4 py-3 text-ink-muted">{{ $u->induk?->kode ?? '-' }}</td>
                                 <td class="px-4 py-3 text-ink-muted">{{ $u->aktif ? 'Aktif' : 'Nonaktif' }}</td>
+                                <td class="px-4 py-3 text-right">
+                                    <div class="inline-flex flex-wrap justify-end gap-2">
+                                        <x-button type="button" variant="secondary" :data-open-modal="'modal-unit-edit-'.$u->id">Edit</x-button>
+                                        <form method="POST" action="{{ route('admin.units.toggle', ['unit' => $u->id]) }}">
+                                            @csrf
+                                            <x-button type="submit" variant="secondary">{{ $u->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
+                                        </form>
+                                    </div>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
 
-            <x-modal id="modal-sys-unit" title="Tambah Unit" :open="$errors->any()" size="max-w-lg">
+            <x-modal id="modal-sys-unit" title="Tambah Unit" :open="old('_modal') === 'modal-sys-unit' || ($errors->any() && old('_modal') === null)" size="max-w-lg">
                 <form method="POST" action="{{ route('admin.units.store') }}" class="space-y-4">
                     @csrf
+                    <input type="hidden" name="_modal" value="modal-sys-unit">
                     <div>
                         <label for="unit_jenis" class="block text-xs font-semibold text-ink-muted">Jenis</label>
                         <select id="unit_jenis" name="jenis" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
@@ -117,11 +127,51 @@
                     </div>
                 </form>
             </x-modal>
+
+            @foreach ($units as $u)
+                @php $unitModalId = 'modal-unit-edit-'.$u->id; @endphp
+                <x-modal :id="$unitModalId" :title="'Edit Unit '.$u->kode" :open="old('_modal') === $unitModalId" size="max-w-lg">
+                    <form method="POST" action="{{ route('admin.units.update', ['unit' => $u->id]) }}" class="space-y-4">
+                        @csrf
+                        <input type="hidden" name="_modal" value="{{ $unitModalId }}">
+                        <div>
+                            <label for="unit_jenis_{{ $u->id }}" class="block text-xs font-semibold text-ink-muted">Jenis</label>
+                            <select id="unit_jenis_{{ $u->id }}" name="jenis" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                                <option value="fakultas" @selected($u->jenis === 'fakultas')>Fakultas</option>
+                                <option value="prodi" @selected($u->jenis === 'prodi')>Prodi</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="unit_kode_{{ $u->id }}" class="block text-xs font-semibold text-ink-muted">Kode</label>
+                            <input id="unit_kode_{{ $u->id }}" name="kode" type="text" maxlength="32" value="{{ old('_modal') === $unitModalId ? old('kode', $u->kode) : $u->kode }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+                        </div>
+                        <div>
+                            <label for="unit_nama_{{ $u->id }}" class="block text-xs font-semibold text-ink-muted">Nama Unit</label>
+                            <input id="unit_nama_{{ $u->id }}" name="nama" type="text" maxlength="150" value="{{ old('_modal') === $unitModalId ? old('nama', $u->nama) : $u->nama }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+                        </div>
+                        <div>
+                            <label for="unit_induk_{{ $u->id }}" class="block text-xs font-semibold text-ink-muted">Induk (untuk Prodi)</label>
+                            <select id="unit_induk_{{ $u->id }}" name="induk_id" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                                <option value="">Tanpa induk</option>
+                                @foreach ($faculties as $fac)
+                                    @if ((int) $fac->id !== (int) $u->id)
+                                        <option value="{{ $fac->id }}" @selected((int) $u->induk_id === (int) $fac->id)>{{ $fac->kode }} - {{ $fac->nama }}</option>
+                                    @endif
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="flex justify-end gap-2 pt-2">
+                            <x-button type="button" variant="secondary" :data-close-modal="$unitModalId">Batal</x-button>
+                            <x-button type="submit" variant="primary">Simpan Perubahan</x-button>
+                        </div>
+                    </form>
+                </x-modal>
+            @endforeach
         @elseif ($tab === 'jabatan')
             <div class="surface-card overflow-x-auto rounded-2xl">
                 <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                     <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
-                        <tr><th class="px-4 py-3">Unit</th><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama Jabatan</th><th class="px-4 py-3">Jenis</th><th class="px-4 py-3">Status</th></tr>
+                        <tr><th class="px-4 py-3">Unit</th><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama Jabatan</th><th class="px-4 py-3">Jenis</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr>
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @foreach ($positions as $p)
@@ -131,15 +181,25 @@
                                 <td class="px-4 py-3 text-ink">{{ $p->nama }}</td>
                                 <td class="px-4 py-3 text-ink-muted">{{ $p->jenis_jabatan }}</td>
                                 <td class="px-4 py-3 text-ink-muted">{{ $p->aktif ? 'Aktif' : 'Nonaktif' }}</td>
+                                <td class="px-4 py-3 text-right">
+                                    <div class="inline-flex flex-wrap justify-end gap-2">
+                                        <x-button type="button" variant="secondary" :data-open-modal="'modal-pos-edit-'.$p->id">Edit</x-button>
+                                        <form method="POST" action="{{ route('admin.positions.toggle', ['position' => $p->id]) }}">
+                                            @csrf
+                                            <x-button type="submit" variant="secondary">{{ $p->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
+                                        </form>
+                                    </div>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
 
-            <x-modal id="modal-sys-jabatan" title="Tambah Jabatan" :open="$errors->any()" size="max-w-lg">
+            <x-modal id="modal-sys-jabatan" title="Tambah Jabatan" :open="old('_modal') === 'modal-sys-jabatan' || ($errors->any() && old('_modal') === null)" size="max-w-lg">
                 <form method="POST" action="{{ route('admin.positions.store') }}" class="space-y-4">
                     @csrf
+                    <input type="hidden" name="_modal" value="modal-sys-jabatan">
                     <div>
                         <label for="pos_unit" class="block text-xs font-semibold text-ink-muted">Unit</label>
                         <select id="pos_unit" name="unit_id" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
@@ -166,11 +226,45 @@
                     </div>
                 </form>
             </x-modal>
+
+            @foreach ($positions as $p)
+                @php $posModalId = 'modal-pos-edit-'.$p->id; @endphp
+                <x-modal :id="$posModalId" :title="'Edit Jabatan '.$p->nama" :open="old('_modal') === $posModalId" size="max-w-lg">
+                    <form method="POST" action="{{ route('admin.positions.update', ['position' => $p->id]) }}" class="space-y-4">
+                        @csrf
+                        <input type="hidden" name="_modal" value="{{ $posModalId }}">
+                        <div>
+                            <label for="pos_unit_{{ $p->id }}" class="block text-xs font-semibold text-ink-muted">Unit</label>
+                            <select id="pos_unit_{{ $p->id }}" name="unit_id" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                                @foreach ($units as $u)
+                                    <option value="{{ $u->id }}" @selected((int) $p->unit_id === (int) $u->id)>{{ $u->kode }} - {{ $u->nama }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label for="pos_kode_{{ $p->id }}" class="block text-xs font-semibold text-ink-muted">Kode (boleh sama, contoh P-10)</label>
+                            <input id="pos_kode_{{ $p->id }}" name="kode" type="text" maxlength="40" value="{{ old('_modal') === $posModalId ? old('kode', $p->kode) : $p->kode }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                        </div>
+                        <div>
+                            <label for="pos_nama_{{ $p->id }}" class="block text-xs font-semibold text-ink-muted">Nama Jabatan</label>
+                            <input id="pos_nama_{{ $p->id }}" name="nama" type="text" maxlength="150" value="{{ old('_modal') === $posModalId ? old('nama', $p->nama) : $p->nama }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+                        </div>
+                        <div>
+                            <label for="pos_jenis_{{ $p->id }}" class="block text-xs font-semibold text-ink-muted">Jenis Jabatan</label>
+                            <input id="pos_jenis_{{ $p->id }}" name="jenis_jabatan" type="text" maxlength="40" value="{{ old('_modal') === $posModalId ? old('jenis_jabatan', $p->jenis_jabatan) : $p->jenis_jabatan }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+                        </div>
+                        <div class="flex justify-end gap-2 pt-2">
+                            <x-button type="button" variant="secondary" :data-close-modal="$posModalId">Batal</x-button>
+                            <x-button type="submit" variant="primary">Simpan Perubahan</x-button>
+                        </div>
+                    </form>
+                </x-modal>
+            @endforeach
         @elseif ($tab === 'pegawai')
             <div class="surface-card overflow-x-auto rounded-2xl">
                 <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                     <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
-                        <tr><th class="px-4 py-3">NIP</th><th class="px-4 py-3">Nama Lengkap</th><th class="px-4 py-3">Setuju WA</th><th class="px-4 py-3">Status</th></tr>
+                        <tr><th class="px-4 py-3">NIP</th><th class="px-4 py-3">Nama Lengkap</th><th class="px-4 py-3">Setuju WA</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr>
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @foreach ($employees as $emp)
@@ -179,15 +273,25 @@
                                 <td class="px-4 py-3 font-medium text-ink">{{ $emp->nama_lengkap }}</td>
                                 <td class="px-4 py-3 text-ink-muted">{{ $emp->setuju_whatsapp ? 'Ya' : 'Tidak' }}</td>
                                 <td class="px-4 py-3 text-ink-muted">{{ $emp->aktif ? 'Aktif' : 'Nonaktif' }}</td>
+                                <td class="px-4 py-3 text-right">
+                                    <div class="inline-flex flex-wrap justify-end gap-2">
+                                        <x-button type="button" variant="secondary" :data-open-modal="'modal-emp-edit-'.$emp->id">Edit</x-button>
+                                        <form method="POST" action="{{ route('admin.employees.toggle', ['employee' => $emp->id]) }}">
+                                            @csrf
+                                            <x-button type="submit" variant="secondary">{{ $emp->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
+                                        </form>
+                                    </div>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
 
-            <x-modal id="modal-sys-pegawai" title="Tambah Pegawai" :open="$errors->any()" size="max-w-lg">
+            <x-modal id="modal-sys-pegawai" title="Tambah Pegawai" :open="old('_modal') === 'modal-sys-pegawai' || ($errors->any() && old('_modal') === null)" size="max-w-lg">
                 <form method="POST" action="{{ route('admin.employees.store') }}" class="space-y-4">
                     @csrf
+                    <input type="hidden" name="_modal" value="modal-sys-pegawai">
                     <div>
                         <label for="emp_nip" class="block text-xs font-semibold text-ink-muted">NIP (opsional)</label>
                         <input id="emp_nip" name="nip" type="text" maxlength="40" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
@@ -210,6 +314,36 @@
                     </div>
                 </form>
             </x-modal>
+
+            @foreach ($employees as $emp)
+                @php $empModalId = 'modal-emp-edit-'.$emp->id; @endphp
+                <x-modal :id="$empModalId" :title="'Edit Pegawai '.$emp->nama_lengkap" :open="old('_modal') === $empModalId" size="max-w-lg">
+                    <form method="POST" action="{{ route('admin.employees.update', ['employee' => $emp->id]) }}" class="space-y-4">
+                        @csrf
+                        <input type="hidden" name="_modal" value="{{ $empModalId }}">
+                        <div>
+                            <label for="emp_nip_{{ $emp->id }}" class="block text-xs font-semibold text-ink-muted">NIP (opsional)</label>
+                            <input id="emp_nip_{{ $emp->id }}" name="nip" type="text" maxlength="40" value="{{ old('_modal') === $empModalId ? old('nip', $emp->nip) : $emp->nip }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                        </div>
+                        <div>
+                            <label for="emp_nama_{{ $emp->id }}" class="block text-xs font-semibold text-ink-muted">Nama Lengkap</label>
+                            <input id="emp_nama_{{ $emp->id }}" name="nama_lengkap" type="text" maxlength="150" value="{{ old('_modal') === $empModalId ? old('nama_lengkap', $emp->nama_lengkap) : $emp->nama_lengkap }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+                        </div>
+                        <div>
+                            <label for="emp_hp_{{ $emp->id }}" class="block text-xs font-semibold text-ink-muted">No. Telepon (opsional)</label>
+                            <input id="emp_hp_{{ $emp->id }}" name="nomor_telepon" type="text" maxlength="30" value="{{ old('_modal') === $empModalId ? old('nomor_telepon', $emp->nomor_telepon) : $emp->nomor_telepon }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                        </div>
+                        <label class="inline-flex min-h-11 items-center gap-2 text-sm text-ink">
+                            <input type="checkbox" name="setuju_whatsapp" value="1" class="h-4 w-4" @checked($emp->setuju_whatsapp)>
+                            <span>Setuju notifikasi WhatsApp</span>
+                        </label>
+                        <div class="flex justify-end gap-2 pt-2">
+                            <x-button type="button" variant="secondary" :data-close-modal="$empModalId">Batal</x-button>
+                            <x-button type="submit" variant="primary">Simpan Perubahan</x-button>
+                        </div>
+                    </form>
+                </x-modal>
+            @endforeach
         @elseif ($tab === 'users')
             <div class="surface-card overflow-x-auto rounded-2xl">
                 <table class="min-w-full divide-y divide-border/70 text-left text-sm">
@@ -288,7 +422,7 @@
             <div class="surface-card overflow-x-auto rounded-2xl">
                 <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                     <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
-                        <tr><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama Peran</th><th class="px-4 py-3">Admin Sistem</th><th class="px-4 py-3">Izin</th></tr>
+                        <tr><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama Peran</th><th class="px-4 py-3">Admin Sistem</th><th class="px-4 py-3">Izin</th><th class="px-4 py-3 text-right">Aksi</th></tr>
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @foreach ($roles as $r)
@@ -297,11 +431,43 @@
                                 <td class="px-4 py-3 text-ink">{{ $r->nama }}</td>
                                 <td class="px-4 py-3 text-ink-muted">{{ $r->admin_sistem ? 'Ya' : 'Tidak' }}</td>
                                 <td class="px-4 py-3 text-xs text-ink-muted">{{ $r->izin->pluck('kode')->implode(', ') ?: '-' }}</td>
+                                <td class="px-4 py-3 text-right">
+                                    <x-button type="button" variant="secondary" :data-open-modal="'modal-role-izin-'.$r->id">Atur Izin</x-button>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
+
+            @foreach ($roles as $r)
+                @php
+                    $roleModalId = 'modal-role-izin-'.$r->id;
+                    $rolePermIds = $r->izin->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+                @endphp
+                <x-modal :id="$roleModalId" :title="'Atur Izin: '.$r->nama" :open="old('_modal') === $roleModalId" size="max-w-2xl">
+                    <form method="POST" action="{{ route('admin.roles.sync-permissions', ['role' => $r->id]) }}" class="space-y-4">
+                        @csrf
+                        <input type="hidden" name="_modal" value="{{ $roleModalId }}">
+                        <p class="text-xs text-ink-muted">Centang izin yang dimiliki peran <strong>{{ $r->kode }}</strong>. Status admin sistem tetap dijaga terpisah.</p>
+                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            @foreach ($permissions as $perm)
+                                <label class="inline-flex min-h-11 items-center gap-2.5 rounded-xl border border-border px-3 py-2 text-xs text-ink">
+                                    <input type="checkbox" name="izin_ids[]" value="{{ $perm->id }}" class="h-4 w-4 shrink-0" @checked(in_array((int) $perm->id, $rolePermIds, true))>
+                                    <span class="min-w-0">
+                                        <span class="block font-medium">{{ $perm->kode }}</span>
+                                        <span class="block text-ink-muted">{{ $perm->nama }}</span>
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
+                        <div class="flex justify-end gap-2 pt-2">
+                            <x-button type="button" variant="secondary" :data-close-modal="$roleModalId">Batal</x-button>
+                            <x-button type="submit" variant="primary">Simpan Izin</x-button>
+                        </div>
+                    </form>
+                </x-modal>
+            @endforeach
         @elseif ($tab === 'delegasi')
             <div class="surface-card overflow-x-auto rounded-2xl">
                 <table class="min-w-full divide-y divide-border/70 text-left text-sm">

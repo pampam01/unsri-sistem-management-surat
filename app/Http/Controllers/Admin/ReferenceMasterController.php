@@ -56,6 +56,30 @@ class ReferenceMasterController extends Controller
         return back()->with('status', SaveReferenceMaster::REGISTRY[$jenis]['label'].' berhasil ditambahkan.');
     }
 
+    public function update(Request $request, string $jenis, int $id, SaveReferenceMaster $action): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $validated = $request->validate([
+            'kode' => ['required', 'string', 'max:40'],
+            'nama' => ['required', 'string', 'max:150'],
+            'kategori' => ['nullable', 'string', 'max:40'],
+            'urutan' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'rahasia' => ['nullable', 'boolean'],
+            'bisa_dipilih_kirim' => ['nullable', 'boolean'],
+        ]);
+
+        try {
+            $action->update($jenis, $id, $validated);
+        } catch (InvalidArgumentException $e) {
+            abort(404, $e->getMessage());
+        } catch (Throwable) {
+            return back()->withInput()->with('error', 'Gagal memperbarui master data (kemungkinan kode sudah digunakan).');
+        }
+
+        return back()->with('status', SaveReferenceMaster::REGISTRY[$jenis]['label'].' berhasil diperbarui.');
+    }
+
     public function toggle(Request $request, string $jenis, int $id, ToggleReferenceMaster $action): RedirectResponse
     {
         $this->authorizeAdmin($request);

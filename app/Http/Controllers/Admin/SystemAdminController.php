@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\Admin\CreateSystemUser;
 use App\Actions\Admin\SaveOrganizationEntity;
+use App\Actions\Admin\SyncRolePermissions;
 use App\Actions\Delegation\CreateDelegation;
 use App\Actions\Notification\RetryFailedWhatsappOutbox;
 use App\Http\Controllers\Controller;
@@ -84,6 +85,36 @@ class SystemAdminController extends Controller
         return back()->with('status', 'Unit berhasil ditambahkan.');
     }
 
+    public function updateUnit(Request $request, Unit $unit, SaveOrganizationEntity $action): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $validated = $request->validate([
+            'jenis' => ['required', 'in:fakultas,prodi'],
+            'kode' => ['required', 'string', 'max:32'],
+            'nama' => ['required', 'string', 'max:150'],
+            'induk_id' => ['nullable', 'exists:unit,id'],
+        ]);
+
+        try {
+            $action->updateUnit($unit, $validated);
+        } catch (DomainException|InvalidArgumentException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        } catch (Throwable) {
+            return back()->withInput()->with('error', 'Unit gagal diperbarui (periksa duplikasi jenis & kode).');
+        }
+
+        return back()->with('status', 'Unit berhasil diperbarui.');
+    }
+
+    public function toggleUnit(Request $request, Unit $unit, SaveOrganizationEntity $action): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+        $action->toggleUnit($unit);
+
+        return back()->with('status', "Status unit {$unit->kode} berhasil diperbarui.");
+    }
+
     public function storePosition(Request $request, SaveOrganizationEntity $action): RedirectResponse
     {
         $this->authorizeAdmin($request);
@@ -106,6 +137,36 @@ class SystemAdminController extends Controller
         return back()->with('status', 'Jabatan berhasil ditambahkan.');
     }
 
+    public function updatePosition(Request $request, Position $position, SaveOrganizationEntity $action): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $validated = $request->validate([
+            'unit_id' => ['required', 'exists:unit,id'],
+            'kode' => ['nullable', 'string', 'max:40'],
+            'nama' => ['required', 'string', 'max:150'],
+            'jenis_jabatan' => ['required', 'string', 'max:40'],
+        ]);
+
+        try {
+            $action->updatePosition($position, $validated);
+        } catch (DomainException|InvalidArgumentException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        } catch (Throwable) {
+            return back()->withInput()->with('error', 'Jabatan gagal diperbarui (nama jabatan mungkin sudah ada di unit tersebut).');
+        }
+
+        return back()->with('status', 'Jabatan berhasil diperbarui.');
+    }
+
+    public function togglePosition(Request $request, Position $position, SaveOrganizationEntity $action): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+        $action->togglePosition($position);
+
+        return back()->with('status', "Status jabatan {$position->nama} berhasil diperbarui.");
+    }
+
     public function storeEmployee(Request $request, SaveOrganizationEntity $action): RedirectResponse
     {
         $this->authorizeAdmin($request);
@@ -120,6 +181,45 @@ class SystemAdminController extends Controller
         $action->createEmployee($validated);
 
         return back()->with('status', 'Pegawai berhasil ditambahkan.');
+    }
+
+    public function updateEmployee(Request $request, Employee $employee, SaveOrganizationEntity $action): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $validated = $request->validate([
+            'nip' => ['nullable', 'string', 'max:40'],
+            'nama_lengkap' => ['required', 'string', 'max:150'],
+            'nomor_telepon' => ['nullable', 'string', 'max:30'],
+            'setuju_whatsapp' => ['nullable', 'boolean'],
+        ]);
+
+        $action->updateEmployee($employee, $validated);
+
+        return back()->with('status', 'Pegawai berhasil diperbarui.');
+    }
+
+    public function toggleEmployee(Request $request, Employee $employee, SaveOrganizationEntity $action): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+        $action->toggleEmployee($employee);
+
+        return back()->with('status', "Status pegawai {$employee->nama_lengkap} berhasil diperbarui.");
+    }
+
+    public function syncRolePermissions(Request $request, Role $role, SyncRolePermissions $action): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $validated = $request->validate([
+            'izin_ids' => ['nullable', 'array'],
+            'izin_ids.*' => ['integer', 'exists:izin,id'],
+        ]);
+
+        $permissionIds = array_map('intval', $validated['izin_ids'] ?? []);
+        $action->handle($role, $permissionIds);
+
+        return back()->with('status', "Izin untuk peran {$role->nama} berhasil diperbarui.");
     }
 
     public function storeUser(Request $request, CreateSystemUser $action): RedirectResponse
