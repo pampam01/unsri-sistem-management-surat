@@ -6,6 +6,7 @@ use App\Http\Controllers\Letter\TransferController;
 use App\Http\Controllers\PublicTrackingController;
 use App\Models\DispositionInstruction;
 use App\Models\LetterStatus;
+use App\Models\OutboxMessage;
 use App\Models\OutgoingLetter;
 use App\Models\Position;
 use App\Models\Unit;
@@ -119,4 +120,22 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
             'items' => $items,
         ]);
     })->name('outgoing.index');
+
+    Route::get('/notifikasi/belum-dibaca', function (Request $request) {
+        $user = $request->user();
+        $positionId = $user->jabatan_aktif_id;
+
+        $count = $positionId !== null
+            ? OutboxMessage::query()
+                ->where('penerima_jabatan_id', $positionId)
+                ->where('kanal', OutboxMessage::KANAL_WEB)
+                ->whereNull('dibaca_pada')
+                ->count()
+            : 0;
+
+        return response()->json([
+            'jabatan_id' => $positionId,
+            'belum_dibaca' => $count,
+        ]);
+    })->name('notifications.unread');
 });

@@ -383,17 +383,17 @@ Redact screenshots, logs, document bodies, contact details, and QR tokens.
 ## R26 — Missed events or duplicate badges
 - **Task:** T26
 - **Severity:** Medium
-- **Environment:** Pending verification
-- **Anonymized Reproduction:** Reconnect and refresh after commit; verify zero events after rollback; test private channel isolation.
-- **Expected Behavior:** Events dispatched post-commit only; isolated per authorized user/position.
-- **Observed Behavior:** Not yet tested.
+- **Environment:** Windows (Laragon), PHP `8.3.6`, MySQL `8.0.30`, Laravel `13.49.0`, database `esurat_unsri_testing`
+- **Anonymized Reproduction:** Roll back DB transaction containing `OutboxMessage::enqueueOnce()` (verify 0 rows & 0 jobs); enqueue duplicate event key (verify 1 row & 1 job); execute `DispatchOutboxNotification`; call `/notifikasi/belum-dibaca` across FT/FE; verify `PositionPolicy::subscribeChannel`.
+- **Expected Behavior:** Events dispatched post-commit only; duplicate keys deduplicated; isolated per authorized user/position.
+- **Observed Behavior:** Both `WebNotificationTest` cases passed after fixing `Queueable::$afterCommit` conflict and wrapping dispatch inside `DB::afterCommit()`.
 - **Impact:** Missed task alerts or cross-user event leakage.
 - **Owner:** Engineering Agent
-- **State:** Risk
+- **State:** Tested without reproduction
 - **Cause:** —
-- **Fix:** —
-- **Regression Test:** —
-- **Retest Evidence:** —
+- **Fix:** `outbox` table (`uq_outbox_kunci_dedup`), `OutboxMessage::enqueueOnce()` with `DB::afterCommit()`, `DispatchOutboxNotification`, `routes/channels.php` wired to `PositionPolicy::subscribeChannel`, and `/notifikasi/belum-dibaca` reconnect endpoint.
+- **Regression Test:** `tests/Feature/Notification/WebNotificationTest.php`
+- **Retest Evidence:** `php artisan test` -> `65 passed (554 assertions)` in `61.65s`; `php vendor/bin/pint --test` -> `{"tool":"pint","result":"passed"}` (2026-12-29 WIB).
 
 ## R27 — Worker crash or duplicate deliveries
 - **Task:** T27
