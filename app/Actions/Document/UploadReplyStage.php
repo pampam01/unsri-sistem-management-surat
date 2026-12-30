@@ -57,7 +57,7 @@ class UploadReplyStage
         $rule = self::STAGE_RULES[$tahap];
 
         if (! $aktor->punyaIzinAktif($rule['izin'], $jabatanAktor)) {
-            throw new DomainException("Jabatan aktif tidak memiliki izin '{$rule['izin']}' untuk tahap '{$tahap}'.");
+            throw new DomainException("Jabatan aktif Anda belum memiliki kewenangan untuk mengunggah {$rule['judul']}.");
         }
 
         $snapshot = Letter::query()->findOrFail($suratId);

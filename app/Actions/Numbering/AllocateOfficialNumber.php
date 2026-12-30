@@ -64,7 +64,7 @@ class AllocateOfficialNumber
             $lockedSeries = NumberSeries::query()->whereKey($series->id)->lockForUpdate()->firstOrFail();
 
             if ($lockedSeries->dibekukan) {
-                throw new DomainException("Seri nomor '{$lockedSeries->jenis}' ({$lockedSeries->ruang_lingkup_bidang}, {$lockedSeries->periode}) sedang dibekukan karena rekonsiliasi.");
+                throw new DomainException("Penomoran surat {$lockedSeries->jenis} tahun {$lockedSeries->periode} sedang dibekukan sementara oleh administrator.");
             }
 
             $nextUrut = $lockedSeries->nomor_terakhir + 1;

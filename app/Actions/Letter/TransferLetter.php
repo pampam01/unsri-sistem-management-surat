@@ -46,7 +46,7 @@ class TransferLetter
     ): array {
         $kunciBersih = trim($idempotencyKey);
         if ($kunciBersih === '') {
-            throw new DomainException('Kunci idempotensi wajib disediakan.');
+            throw new DomainException('Permintaan tidak valid. Muat ulang halaman lalu coba lagi.');
         }
 
         if (! $aktor->penugasanAktif($jabatanAktor)->exists()) {
@@ -109,7 +109,7 @@ class TransferLetter
 
             if ($existingKey !== null) {
                 if ($existingKey->hash_payload !== $payloadHash) {
-                    throw new VersionConflictException('Kunci idempotensi dipakai ulang dengan payload berbeda.');
+                    throw new VersionConflictException('Permintaan ini sudah pernah dikirim dengan data berbeda. Muat ulang halaman.');
                 }
 
                 $hasil = $existingKey->hasil_json ?? [];

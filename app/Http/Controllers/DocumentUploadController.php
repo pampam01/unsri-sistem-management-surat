@@ -66,13 +66,14 @@ class DocumentUploadController extends Controller
                     ['judul' => $judul ?? 'Lampiran Surat'],
                 );
                 $versi = $storePrivate->handle($doc, $file, $user, $position);
-                $msg = "Lampiran versi {$versi->nomor_versi} berhasil diunggah ke penyimpanan privat.";
+                $msg = "Lampiran versi {$versi->nomor_versi} berhasil diunggah.";
             } elseif ($jenis === Document::JENIS_FINAL) {
                 $res = $uploadFinal->handle($surat->id, $file, $user, $position);
-                $msg = "Balasan final versi {$res['versi']->nomor_versi} berhasil diunggah ({$res['surat_keluar']->nomor_surat}).";
+                $msg = "Surat final versi {$res['versi']->nomor_versi} berhasil diunggah ({$res['surat_keluar']->nomor_surat}).";
             } else {
+                $label = $jenis === Document::JENIS_KONSEP ? 'Konsep balasan' : 'Surat sudah diparaf';
                 $versi = $uploadStage->handle($surat->id, $jenis, $file, $user, $position, $judul);
-                $msg = "Berkas tahap '{$jenis}' versi {$versi->nomor_versi} berhasil diunggah.";
+                $msg = "{$label} versi {$versi->nomor_versi} berhasil diunggah.";
             }
         } catch (DomainException|InvalidArgumentException $e) {
             return back()->with('error', $e->getMessage());

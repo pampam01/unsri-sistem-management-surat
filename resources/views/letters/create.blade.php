@@ -38,7 +38,7 @@
                     <input id="nomor_asal" name="nomor_asal" type="text" value="{{ old('nomor_asal') }}" maxlength="100" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
                 </div>
                 <div>
-                    <label for="tanggal_surat" class="block text-xs font-semibold text-ink-muted">Tanggal Surat Asli (bukan untuk hitung umur)</label>
+                    <label for="tanggal_surat" class="block text-xs font-semibold text-ink-muted">Tanggal di Atas Surat</label>
                     <input id="tanggal_surat" name="tanggal_surat" type="date" value="{{ old('tanggal_surat') }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
                 </div>
                 <div>
@@ -81,8 +81,9 @@
             </div>
 
             <div>
-                <label for="lampiran" class="block text-xs font-semibold text-ink-muted">Lampiran Awal (opsional, PDF/DOC/DOCX/JPG/PNG, maks. 10 MB)</label>
-                <input id="lampiran" name="lampiran" type="file" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink">
+                <label for="lampiran" class="block text-xs font-semibold text-ink-muted">Lampiran Awal (opsional)</label>
+                <input id="lampiran" name="lampiran" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-2.5 py-1.5 text-sm text-ink file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-active-surface file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink">
+                <p class="mt-1.5 text-xs text-ink-muted">Format: PDF, DOC, DOCX, JPG, atau PNG (maks. 10 MB).</p>
             </div>
 
             <div class="grid grid-cols-1 gap-4 rounded-xl bg-canvas/70 p-4 sm:grid-cols-2">

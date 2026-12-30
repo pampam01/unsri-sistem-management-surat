@@ -44,7 +44,7 @@ class RegisterFacultyArchive
     ): array {
         $kunciBersih = trim($idempotencyKey);
         if ($kunciBersih === '') {
-            throw new DomainException('Kunci idempotensi wajib disediakan.');
+            throw new DomainException('Permintaan tidak valid. Muat ulang halaman lalu coba lagi.');
         }
 
         if (! $aktor->penugasanAktif($jabatanPpid)->exists() || $jabatanPpid->jenis_jabatan !== 'ppid') {
@@ -84,7 +84,7 @@ class RegisterFacultyArchive
 
             if ($existingKey !== null) {
                 if ($existingKey->hash_payload !== $payloadHash) {
-                    throw new VersionConflictException('Kunci idempotensi dipakai ulang dengan payload berbeda.');
+                    throw new VersionConflictException('Permintaan ini sudah pernah dikirim dengan data berbeda. Muat ulang halaman.');
                 }
 
                 $hasil = $existingKey->hasil_json ?? [];
@@ -133,7 +133,7 @@ class RegisterFacultyArchive
             }
 
             if ($series->dibekukan) {
-                throw new DomainException('Seri penomoran sedang dibekukan untuk rekonsiliasi.');
+                throw new DomainException('Penomoran arsip sedang dibekukan sementara oleh administrator.');
             }
 
             $nextSeq = $series->nomor_terakhir + 1;

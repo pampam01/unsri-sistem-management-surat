@@ -82,7 +82,7 @@
                                         </form>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 text-ink-muted">{{ $u->jenis }}</td>
+                                <td class="px-4 py-3 text-ink-muted">{{ ucfirst($u->jenis) }}</td>
                                 <td class="px-4 py-3 font-medium text-ink">{{ $u->kode }}</td>
                                 <td class="px-4 py-3 text-ink">{{ $u->nama }}</td>
                                 <td class="px-4 py-3 text-ink-muted">{{ $u->induk?->kode ?? '-' }}</td>
@@ -209,8 +209,8 @@
                         </select>
                     </div>
                     <div>
-                        <label for="pos_kode" class="block text-xs font-semibold text-ink-muted">Kode (boleh sama, contoh P-10)</label>
-                        <input id="pos_kode" name="kode" type="text" maxlength="40" placeholder="P-10" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                        <label for="pos_kode" class="block text-xs font-semibold text-ink-muted">Kode Jabatan (opsional)</label>
+                        <input id="pos_kode" name="kode" type="text" maxlength="40" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
                     </div>
                     <div>
                         <label for="pos_nama" class="block text-xs font-semibold text-ink-muted">Nama Jabatan</label>
@@ -242,7 +242,7 @@
                             </select>
                         </div>
                         <div>
-                            <label for="pos_kode_{{ $p->id }}" class="block text-xs font-semibold text-ink-muted">Kode (boleh sama, contoh P-10)</label>
+                            <label for="pos_kode_{{ $p->id }}" class="block text-xs font-semibold text-ink-muted">Kode Jabatan (opsional)</label>
                             <input id="pos_kode_{{ $p->id }}" name="kode" type="text" maxlength="40" value="{{ old('_modal') === $posModalId ? old('kode', $p->kode) : $p->kode }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
                         </div>
                         <div>
@@ -422,7 +422,7 @@
             <div class="surface-card overflow-x-auto rounded-2xl">
                 <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                     <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
-                        <tr><th class="px-4 py-3">Aksi</th><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama Peran</th><th class="px-4 py-3">Admin Sistem</th><th class="px-4 py-3">Izin</th></tr>
+                        <tr><th class="px-4 py-3">Aksi</th><th class="px-4 py-3">Nama Peran</th><th class="px-4 py-3">Admin Sistem</th><th class="px-4 py-3">Hak Akses</th></tr>
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @foreach ($roles as $r)
@@ -430,10 +430,9 @@
                                 <td class="px-4 py-3">
                                     <x-button type="button" variant="secondary" :data-open-modal="'modal-role-izin-'.$r->id">Atur Izin</x-button>
                                 </td>
-                                <td class="px-4 py-3 font-medium text-ink">{{ $r->kode }}</td>
-                                <td class="px-4 py-3 text-ink">{{ $r->nama }}</td>
+                                <td class="px-4 py-3 font-medium text-ink">{{ $r->nama }}</td>
                                 <td class="px-4 py-3 text-ink-muted">{{ $r->admin_sistem ? 'Ya' : 'Tidak' }}</td>
-                                <td class="px-4 py-3 text-xs text-ink-muted">{{ $r->izin->pluck('kode')->implode(', ') ?: '-' }}</td>
+                                <td class="px-4 py-3 text-xs text-ink-muted">{{ $r->izin->pluck('nama')->implode(', ') ?: '-' }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -449,15 +448,12 @@
                     <form method="POST" action="{{ route('admin.roles.sync-permissions', ['role' => $r->id]) }}" class="space-y-4">
                         @csrf
                         <input type="hidden" name="_modal" value="{{ $roleModalId }}">
-                        <p class="text-xs text-ink-muted">Centang izin yang dimiliki peran <strong>{{ $r->kode }}</strong>. Status admin sistem tetap dijaga terpisah.</p>
+                        <p class="text-xs text-ink-muted">Centang kewenangan yang dimiliki peran <strong>{{ $r->nama }}</strong>.</p>
                         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                             @foreach ($permissions as $perm)
                                 <label class="inline-flex min-h-11 items-center gap-2.5 rounded-xl border border-border px-3 py-2 text-xs text-ink">
                                     <input type="checkbox" name="izin_ids[]" value="{{ $perm->id }}" class="h-4 w-4 shrink-0" @checked(in_array((int) $perm->id, $rolePermIds, true))>
-                                    <span class="min-w-0">
-                                        <span class="block font-medium">{{ $perm->kode }}</span>
-                                        <span class="block text-ink-muted">{{ $perm->nama }}</span>
-                                    </span>
+                                    <span class="min-w-0 font-medium">{{ $perm->nama }}</span>
                                 </label>
                             @endforeach
                         </div>
@@ -531,12 +527,12 @@
                         <input id="del_alasan" name="alasan" type="text" maxlength="255" placeholder="Cuti dinas" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
                     </div>
                     <div>
-                        <span class="block text-xs font-semibold text-ink-muted">Izin Terbatas</span>
+                        <span class="block text-xs font-semibold text-ink-muted">Kewenangan yang Didelegasikan</span>
                         <div class="mt-2 flex flex-wrap gap-2">
                             @foreach ($permissions as $perm)
                                 <label class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-xs text-ink">
                                     <input type="checkbox" name="izin_terbatas[]" value="{{ $perm->kode }}" class="h-4 w-4">
-                                    <span>{{ $perm->kode }}</span>
+                                    <span>{{ $perm->nama }}</span>
                                 </label>
                             @endforeach
                         </div>
@@ -555,6 +551,23 @@
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @forelse ($waQueue as $row)
+                            @php
+                                $waStatusLabel = match ($row->status) {
+                                    'menunggu' => 'Menunggu',
+                                    'diproses' => 'Diproses',
+                                    'terkirim' => 'Terkirim',
+                                    'gagal' => 'Gagal',
+                                    'tidak_diketahui' => 'Perlu Dicek',
+                                    'dilewati' => 'Dilewati',
+                                    default => ucfirst(str_replace('_', ' ', (string) $row->status)),
+                                };
+                                $waEventLabel = match ($row->jenis_event) {
+                                    'letter.transferred' => 'Surat diteruskan',
+                                    'letter.completed' => 'Surat diselesaikan',
+                                    'letter.registered' => 'Surat didaftarkan',
+                                    default => ucfirst(str_replace(['.', '_'], ' ', (string) $row->jenis_event)),
+                                };
+                            @endphp
                             <tr>
                                 <td class="px-4 py-3">
                                     @if (in_array($row->status, ['gagal', 'tidak_diketahui'], true))
@@ -564,8 +577,8 @@
                                         </form>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 font-medium text-ink">{{ $row->jenis_event }}</td>
-                                <td class="px-4 py-3 text-ink-muted">{{ $row->status }}</td>
+                                <td class="px-4 py-3 font-medium text-ink">{{ $waEventLabel }}</td>
+                                <td class="px-4 py-3 text-ink-muted">{{ $waStatusLabel }}</td>
                                 <td class="px-4 py-3 tabular-nums text-ink-muted">{{ $row->percobaan }} / {{ $row->maks_percobaan }}</td>
                                 <td class="px-4 py-3 text-xs text-ink-muted">{{ $row->terakhir_error ?? '-' }}</td>
                             </tr>

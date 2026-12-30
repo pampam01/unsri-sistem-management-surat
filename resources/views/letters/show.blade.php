@@ -71,9 +71,8 @@
                         <span class="mt-2 text-xs font-medium text-ink-muted">Pindai untuk lacak</span>
                     </div>
                     <div class="min-w-0 space-y-2">
-                        <p class="font-semibold">Bukti QR Code Pelacakan (tampil sekali, disimpan sebagai hash SHA-256)</p>
-                        <p class="text-xs text-ink-muted">Cetak atau simpan kode QR ini sekarang. Setelah halaman dimuat ulang, token mentah tidak dapat ditampilkan kembali demi keamanan.</p>
-                        <p class="break-all font-mono text-xs text-ink-muted">{{ session('qr_token_once') }}</p>
+                        <p class="font-semibold">Bukti QR Code Pelacakan</p>
+                        <p class="text-xs text-ink-muted">Simpan atau cetak kode QR ini sekarang. Setelah halaman dimuat ulang, kode QR ini tidak dapat ditampilkan kembali.</p>
                         <p class="break-all">
                             <a href="{{ $qrUrl }}" class="font-medium text-ink underline">{{ $qrUrl }}</a>
                         </p>
@@ -185,7 +184,7 @@
                     <dd class="mt-0.5 text-ink">{{ $surat->nomor_asal ?? '-' }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-medium text-ink-muted">Tanggal Surat Asli</dt>
+                    <dt class="text-xs font-medium text-ink-muted">Tanggal di Atas Surat</dt>
                     <dd class="mt-0.5 tabular-nums text-ink">{{ $surat->tanggal_surat?->format('d/m/Y') ?? '-' }}</dd>
                 </div>
                 <div>
@@ -248,10 +247,20 @@
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @foreach ($surat->perpindahan as $t)
+                            @php
+                                $aksiLabel = match ($t->jenis_aksi) {
+                                    'teruskan' => 'Diteruskan',
+                                    'kembalikan' => 'Dikembalikan',
+                                    'eskalasi' => 'Eskalasi',
+                                    'ambil_alih' => 'Diambil alih',
+                                    'ajukan' => 'Diajukan',
+                                    default => ucfirst(str_replace('_', ' ', (string) $t->jenis_aksi)),
+                                };
+                            @endphp
                             <tr>
                                 <td class="px-4 py-3 tabular-nums text-ink-muted">{{ \App\Support\LetterTiming::formatWib($t->diterima_pada) }}</td>
                                 <td class="px-4 py-3 text-ink">{{ $t->pengirimJabatan?->nama ?? '-' }} &rarr; {{ $t->penerimaJabatan?->nama ?? '-' }}</td>
-                                <td class="px-4 py-3 text-ink-muted">{{ $t->jenis_aksi }}</td>
+                                <td class="px-4 py-3 text-ink-muted">{{ $aksiLabel }}</td>
                                 <td class="px-4 py-3 text-ink">{{ $t->instruksi->pluck('nama')->implode(', ') ?: '-' }}</td>
                                 <td class="px-4 py-3 text-ink-muted">{{ $t->catatan ?? '-' }}</td>
                             </tr>
@@ -271,7 +280,7 @@
                         <tr>
                             <th class="px-4 py-3">Siklus</th>
                             <th class="px-4 py-3">Perubahan Status</th>
-                            <th class="px-4 py-3">Jeda (dtk)</th>
+                            <th class="px-4 py-3">Durasi Jeda</th>
                             <th class="px-4 py-3">Alasan</th>
                             <th class="px-4 py-3">Waktu (WIB)</th>
                         </tr>
@@ -281,7 +290,7 @@
                             <tr>
                                 <td class="px-4 py-3 tabular-nums text-ink">{{ $h->siklus }}</td>
                                 <td class="px-4 py-3 text-ink">{{ $h->statusDari?->nama ?? '-' }} &rarr; {{ $h->statusKe?->nama ?? '-' }}</td>
-                                <td class="px-4 py-3 tabular-nums text-ink-muted">{{ $h->jeda_ditambahkan_detik }}</td>
+                                <td class="px-4 py-3 tabular-nums text-ink-muted">{{ \App\Support\LetterTiming::formatDurasi((int) $h->jeda_ditambahkan_detik) }}</td>
                                 <td class="px-4 py-3 text-ink">{{ $h->alasan }}</td>
                                 <td class="px-4 py-3 tabular-nums text-ink-muted">{{ \App\Support\LetterTiming::formatWib($h->terjadi_pada) }}</td>
                             </tr>
@@ -309,9 +318,26 @@
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @foreach ($auditLogs as $log)
+                            @php
+                                $auditLabel = match ($log->aksi) {
+                                    'letter.registered' => 'Surat didaftarkan',
+                                    'letter.metadata_corrected' => 'Metadata dikoreksi',
+                                    'letter.completed' => 'Surat diselesaikan',
+                                    'letter.reopened' => 'Surat dibuka kembali',
+                                    'letter.takeover' => 'Antrean diambil alih',
+                                    'tracking.token_rotated' => 'Kode QR diterbitkan ulang',
+                                    'teruskan' => 'Surat diteruskan',
+                                    'kembalikan' => 'Surat dikembalikan',
+                                    'eskalasi' => 'Surat dieskalasi',
+                                    'document.uploaded' => 'Berkas diunggah',
+                                    'outgoing.metadata_updated' => 'Metadata surat keluar diubah',
+                                    'outgoing.cancelled' => 'Surat keluar dibatalkan',
+                                    default => ucfirst(str_replace(['.', '_'], ' ', (string) $log->aksi)),
+                                };
+                            @endphp
                             <tr>
                                 <td class="px-4 py-3 tabular-nums text-ink-muted">{{ \App\Support\LetterTiming::formatWib($log->terjadi_pada) }}</td>
-                                <td class="px-4 py-3 font-medium text-ink">{{ $log->aksi }}</td>
+                                <td class="px-4 py-3 font-medium text-ink">{{ $auditLabel }}</td>
                                 <td class="px-4 py-3 text-ink-muted">{{ $log->aktorUser?->name ?? '-' }}</td>
                                 <td class="px-4 py-3 text-ink">{{ $log->alasan ?? '-' }}</td>
                             </tr>
