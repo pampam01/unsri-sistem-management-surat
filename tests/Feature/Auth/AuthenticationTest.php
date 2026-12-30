@@ -47,6 +47,23 @@ class AuthenticationTest extends TestCase
         $this->getJson('/me')->assertUnauthorized();
     }
 
+    public function test_authenticated_pages_send_no_store_headers_to_prevent_back_button_cache(): void
+    {
+        $user = $this->buatPengguna('budi_ft', 'rahasia-kuat-123');
+
+        $response = $this->actingAs($user)->get('/dashboard');
+
+        $response->assertOk();
+        $cacheControl = (string) $response->headers->get('Cache-Control');
+        $this->assertStringContainsString('no-store', $cacheControl);
+        $this->assertStringContainsString('no-cache', $cacheControl);
+        $this->assertSame('no-cache', $response->headers->get('Pragma'));
+        $response->assertSee('event.persisted', false);
+
+        $this->post('/logout')->assertRedirect(route('login'));
+        $this->get('/dashboard')->assertRedirect(route('login'));
+    }
+
     public function test_inactive_user_and_inactive_employee_cannot_login_or_keep_session(): void
     {
         $user = $this->buatPengguna('siti_ft', 'rahasia-kuat-123', aktifUser: false);

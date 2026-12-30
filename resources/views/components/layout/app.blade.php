@@ -215,6 +215,13 @@
         </div>
 
         <script>
+            // Force a fresh server check if the browser restores an authenticated page from bfcache.
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) {
+                    window.location.reload();
+                }
+            });
+
             (function () {
                 const toggle = document.getElementById('mobile-nav-toggle');
                 const closeBtn = document.getElementById('sidebar-close');
