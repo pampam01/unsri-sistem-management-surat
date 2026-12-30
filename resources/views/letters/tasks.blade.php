@@ -1,9 +1,6 @@
 <x-layout.app title="Tugas Saya">
-    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <h1 class="text-2xl font-semibold tracking-tight text-ink">Tugas Saya</h1>
-            <p class="mt-1 text-sm text-ink-muted">Daftar surat yang sedang dipegang oleh posisi aktif Anda.</p>
-        </div>
+    <div class="mb-5">
+        <h1 class="text-2xl font-semibold tracking-tight text-ink">Tugas Saya</h1>
     </div>
 
     @if (session('status'))
@@ -43,13 +40,13 @@
             <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                 <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
                     <tr>
+                        <th class="px-5 py-3.5">Aksi</th>
                         <th class="px-5 py-3.5">Perihal</th>
                         <th class="px-5 py-3.5">Dari</th>
                         <th class="px-5 py-3.5">Diterima (WIB)</th>
                         <th class="px-5 py-3.5">Status Baca</th>
                         <th class="px-5 py-3.5">Umur Global</th>
                         <th class="px-5 py-3.5">Status</th>
-                        <th class="px-5 py-3.5 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border/60 bg-panel">
@@ -59,16 +56,8 @@
                             $unread = $item->dibaca_pertama_pada === null;
                         @endphp
                         <tr class="transition-colors duration-150 hover:bg-active-surface/35">
-                            <td class="px-5 py-4 font-semibold text-ink">{{ $surat?->perihal }}</td>
-                            <td class="px-5 py-4 text-ink-muted">{{ $item->pengirimJabatan?->nama ?? '-' }}</td>
-                            <td class="px-5 py-4 tabular-nums text-ink-muted">{{ \App\Support\LetterTiming::formatWib($item->diterima_pada) }}</td>
-                            <td class="px-5 py-4 text-ink">{{ $unread ? 'Belum dibaca' : 'Sudah dibaca' }}</td>
-                            <td class="px-5 py-4 tabular-nums text-ink-muted">{{ $surat ? \App\Support\LetterTiming::formatDurasi(\App\Support\LetterTiming::umurGlobalDetik($surat)) : '-' }}</td>
                             <td class="px-5 py-4">
-                                <x-status-badge :status="$surat?->status?->kode ?? 'in_progress'" />
-                            </td>
-                            <td class="px-5 py-4 text-right">
-                                <div class="inline-flex flex-wrap justify-end items-center gap-2">
+                                <div class="inline-flex flex-wrap items-center gap-2">
                                     <a
                                         href="{{ route('letters.show', ['surat' => $surat->id]) }}"
                                         class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-ink no-underline"
@@ -89,6 +78,14 @@
                                         Kirim
                                     </x-button>
                                 </div>
+                            </td>
+                            <td class="px-5 py-4 font-semibold text-ink">{{ $surat?->perihal }}</td>
+                            <td class="px-5 py-4 text-ink-muted">{{ $item->pengirimJabatan?->nama ?? '-' }}</td>
+                            <td class="px-5 py-4 tabular-nums text-ink-muted">{{ \App\Support\LetterTiming::formatWib($item->diterima_pada) }}</td>
+                            <td class="px-5 py-4 text-ink">{{ $unread ? 'Belum dibaca' : 'Sudah dibaca' }}</td>
+                            <td class="px-5 py-4 tabular-nums text-ink-muted">{{ $surat ? \App\Support\LetterTiming::formatDurasi(\App\Support\LetterTiming::umurGlobalDetik($surat)) : '-' }}</td>
+                            <td class="px-5 py-4">
+                                <x-status-badge :status="$surat?->status?->kode ?? 'in_progress'" />
                             </td>
                         </tr>
                     @endforeach

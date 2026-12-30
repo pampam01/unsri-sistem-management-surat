@@ -1,12 +1,10 @@
 <x-layout.app title="Rekap Bulanan">
     <div class="space-y-6">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-                <h1 class="text-2xl font-semibold tracking-tight text-ink">Rekap Bulanan Surat Masuk</h1>
-                <p class="mt-1 text-sm text-ink-muted">
-                    {{ $fakultas->nama }} · Periode {{ $range['label'] }} (batas tanggal WIB).
-                </p>
-            </div>
+        <div>
+            <h1 class="text-2xl font-semibold tracking-tight text-ink">Rekap Bulanan Surat Masuk</h1>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
             <a
                 href="{{ route('reports.recap.csv', ['bulan' => $range['bulan'], 'status_kode' => $filters['status_kode'] ?? null, 'jabatan_id' => $filters['jabatan_id'] ?? null]) }}"
                 class="btn-gold inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold text-ink no-underline"
@@ -71,22 +69,16 @@
                 <table class="w-full min-w-195 border-collapse text-left text-sm">
                     <thead class="border-b border-border/70 bg-canvas/70 text-xs font-semibold text-ink-muted">
                         <tr>
+                            <th class="px-4 py-3">Aksi</th>
                             <th class="px-4 py-3">Nomor Arsip</th>
                             <th class="px-4 py-3">Perihal</th>
                             <th class="px-4 py-3">Terdaftar (WIB)</th>
                             <th class="px-4 py-3">Status</th>
-                            <th class="px-4 py-3">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border/70">
                         @foreach ($items as $reg)
                             <tr>
-                                <td class="px-4 py-3 font-medium text-ink">{{ $reg->nomor_arsip }}</td>
-                                <td class="px-4 py-3 text-ink">{{ $reg->surat?->perihal ?? '-' }}</td>
-                                <td class="px-4 py-3 text-ink-muted">{{ \App\Support\LetterTiming::formatWib($reg->terdaftar_pada) }}</td>
-                                <td class="px-4 py-3">
-                                    <x-status-badge :status="$reg->surat?->status?->kode ?? 'in_progress'" />
-                                </td>
                                 <td class="px-4 py-3">
                                     <a
                                         href="{{ route('reports.disposition.print', ['surat' => $reg->surat_id]) }}"
@@ -94,6 +86,12 @@
                                     >
                                         Cetak Disposisi
                                     </a>
+                                </td>
+                                <td class="px-4 py-3 font-medium text-ink">{{ $reg->nomor_arsip }}</td>
+                                <td class="px-4 py-3 text-ink">{{ $reg->surat?->perihal ?? '-' }}</td>
+                                <td class="px-4 py-3 text-ink-muted">{{ \App\Support\LetterTiming::formatWib($reg->terdaftar_pada) }}</td>
+                                <td class="px-4 py-3">
+                                    <x-status-badge :status="$reg->surat?->status?->kode ?? 'in_progress'" />
                                 </td>
                             </tr>
                         @endforeach

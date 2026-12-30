@@ -37,13 +37,8 @@
     @endif
 
     <div class="no-qr-print space-y-6">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-            <div class="min-w-0">
-                <h1 class="text-2xl font-semibold tracking-tight text-ink">{{ $surat->perihal }}</h1>
-                <p class="mt-1 text-sm text-ink-muted">
-                    {{ $registrasi?->nomor_arsip ?? 'Belum terdaftar di fakultas ini' }} · {{ $fakultas->nama }} · Versi {{ $surat->versi }}
-                </p>
-            </div>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <h1 class="min-w-0 text-2xl font-semibold tracking-tight text-ink">{{ $surat->perihal }}</h1>
             <div class="flex flex-wrap gap-2">
                 <a href="{{ route('documents.index', ['surat' => $surat->id]) }}" class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-medium text-ink no-underline">Dokumen</a>
                 @if ($registrasi !== null)
@@ -174,6 +169,14 @@
             </div>
             <dl class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 <div>
+                    <dt class="text-xs font-medium text-ink-muted">Nomor Arsip</dt>
+                    <dd class="mt-0.5 font-semibold tabular-nums text-ink">{{ $registrasi?->nomor_arsip ?? 'Belum terdaftar' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-medium text-ink-muted">Fakultas / Versi</dt>
+                    <dd class="mt-0.5 text-ink">{{ $fakultas->nama }} · v{{ $surat->versi }}</dd>
+                </div>
+                <div>
                     <dt class="text-xs font-medium text-ink-muted">Pengirim</dt>
                     <dd class="mt-0.5 text-ink">{{ $surat->nama_pengirim }}@if ($surat->instansi_pengirim) ({{ $surat->instansi_pengirim }}) @endif</dd>
                 </div>
@@ -213,22 +216,16 @@
         </section>
 
         @if ($isPpid || ($isActiveHolder && $surat->selesai_pada === null) || ($isSuperAdmin && $surat->selesai_pada !== null))
-            <div class="surface-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
-                <div>
-                    <h2 class="text-sm font-semibold text-ink">Tindakan Surat</h2>
-                    <p class="mt-0.5 text-xs text-ink-muted">Koreksi metadata, penyelesaian, dan pembukaan kembali dibuka melalui dialog pop-up.</p>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    @if ($isPpid)
-                        <x-button type="button" variant="secondary" data-open-modal="modal-letter-correct">Koreksi Metadata</x-button>
-                    @endif
-                    @if ($isActiveHolder && $surat->selesai_pada === null)
-                        <x-button type="button" variant="primary" data-open-modal="modal-letter-complete">Tandai Selesai</x-button>
-                    @endif
-                    @if ($isSuperAdmin && $surat->selesai_pada !== null)
-                        <x-button type="button" variant="secondary" data-open-modal="modal-letter-reopen">Buka Kembali</x-button>
-                    @endif
-                </div>
+            <div class="surface-card flex flex-wrap items-center gap-3 rounded-2xl p-4">
+                @if ($isPpid)
+                    <x-button type="button" variant="secondary" data-open-modal="modal-letter-correct">Koreksi Metadata</x-button>
+                @endif
+                @if ($isActiveHolder && $surat->selesai_pada === null)
+                    <x-button type="button" variant="primary" data-open-modal="modal-letter-complete">Tandai Selesai</x-button>
+                @endif
+                @if ($isSuperAdmin && $surat->selesai_pada !== null)
+                    <x-button type="button" variant="secondary" data-open-modal="modal-letter-reopen">Buka Kembali</x-button>
+                @endif
             </div>
         @endif
 

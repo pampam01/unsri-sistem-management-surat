@@ -22,16 +22,8 @@
 
 <x-layout.app :title="'Kelola Sistem - '.($tabs[$tab] ?? $tab)">
     <div class="space-y-6">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-semibold tracking-tight text-ink">Kelola Sistem: {{ $tabs[$tab] ?? $tab }}</h1>
-                <p class="mt-1 text-sm text-ink-muted">Khusus Super Administrator. Seluruh waktu ditampilkan dalam WIB.</p>
-            </div>
-            @if ($modalMeta !== null)
-                <x-button type="button" variant="primary" :data-open-modal="$modalMeta['id']">
-                    {{ $modalMeta['btn'] }}
-                </x-button>
-            @endif
+        <div>
+            <h1 class="text-2xl font-semibold tracking-tight text-ink">Kelola Sistem: {{ $tabs[$tab] ?? $tab }}</h1>
         </div>
 
         @if (session('status'))
@@ -64,22 +56,25 @@
             @endforeach
         </nav>
 
+        @if ($modalMeta !== null)
+            <div class="flex flex-wrap gap-2">
+                <x-button type="button" variant="primary" :data-open-modal="$modalMeta['id']">
+                    {{ $modalMeta['btn'] }}
+                </x-button>
+            </div>
+        @endif
+
         @if ($tab === 'unit')
             <div class="surface-card overflow-x-auto rounded-2xl">
                 <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                     <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
-                        <tr><th class="px-4 py-3">Jenis</th><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Induk</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+                        <tr><th class="px-4 py-3">Aksi</th><th class="px-4 py-3">Jenis</th><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Induk</th><th class="px-4 py-3">Status</th></tr>
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @foreach ($units as $u)
                             <tr>
-                                <td class="px-4 py-3 text-ink-muted">{{ $u->jenis }}</td>
-                                <td class="px-4 py-3 font-medium text-ink">{{ $u->kode }}</td>
-                                <td class="px-4 py-3 text-ink">{{ $u->nama }}</td>
-                                <td class="px-4 py-3 text-ink-muted">{{ $u->induk?->kode ?? '-' }}</td>
-                                <td class="px-4 py-3 text-ink-muted">{{ $u->aktif ? 'Aktif' : 'Nonaktif' }}</td>
-                                <td class="px-4 py-3 text-right">
-                                    <div class="inline-flex flex-wrap justify-end gap-2">
+                                <td class="px-4 py-3">
+                                    <div class="inline-flex flex-wrap gap-2">
                                         <x-button type="button" variant="secondary" :data-open-modal="'modal-unit-edit-'.$u->id">Edit</x-button>
                                         <form method="POST" action="{{ route('admin.units.toggle', ['unit' => $u->id]) }}">
                                             @csrf
@@ -87,6 +82,11 @@
                                         </form>
                                     </div>
                                 </td>
+                                <td class="px-4 py-3 text-ink-muted">{{ $u->jenis }}</td>
+                                <td class="px-4 py-3 font-medium text-ink">{{ $u->kode }}</td>
+                                <td class="px-4 py-3 text-ink">{{ $u->nama }}</td>
+                                <td class="px-4 py-3 text-ink-muted">{{ $u->induk?->kode ?? '-' }}</td>
+                                <td class="px-4 py-3 text-ink-muted">{{ $u->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -171,18 +171,13 @@
             <div class="surface-card overflow-x-auto rounded-2xl">
                 <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                     <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
-                        <tr><th class="px-4 py-3">Unit</th><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama Jabatan</th><th class="px-4 py-3">Jenis</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+                        <tr><th class="px-4 py-3">Aksi</th><th class="px-4 py-3">Unit</th><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama Jabatan</th><th class="px-4 py-3">Jenis</th><th class="px-4 py-3">Status</th></tr>
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @foreach ($positions as $p)
                             <tr>
-                                <td class="px-4 py-3 text-ink-muted">{{ $p->unit?->kode ?? '-' }}</td>
-                                <td class="px-4 py-3 font-medium text-ink">{{ $p->kode ?? '-' }}</td>
-                                <td class="px-4 py-3 text-ink">{{ $p->nama }}</td>
-                                <td class="px-4 py-3 text-ink-muted">{{ $p->jenis_jabatan }}</td>
-                                <td class="px-4 py-3 text-ink-muted">{{ $p->aktif ? 'Aktif' : 'Nonaktif' }}</td>
-                                <td class="px-4 py-3 text-right">
-                                    <div class="inline-flex flex-wrap justify-end gap-2">
+                                <td class="px-4 py-3">
+                                    <div class="inline-flex flex-wrap gap-2">
                                         <x-button type="button" variant="secondary" :data-open-modal="'modal-pos-edit-'.$p->id">Edit</x-button>
                                         <form method="POST" action="{{ route('admin.positions.toggle', ['position' => $p->id]) }}">
                                             @csrf
@@ -190,6 +185,11 @@
                                         </form>
                                     </div>
                                 </td>
+                                <td class="px-4 py-3 text-ink-muted">{{ $p->unit?->kode ?? '-' }}</td>
+                                <td class="px-4 py-3 font-medium text-ink">{{ $p->kode ?? '-' }}</td>
+                                <td class="px-4 py-3 text-ink">{{ $p->nama }}</td>
+                                <td class="px-4 py-3 text-ink-muted">{{ $p->jenis_jabatan }}</td>
+                                <td class="px-4 py-3 text-ink-muted">{{ $p->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -264,17 +264,13 @@
             <div class="surface-card overflow-x-auto rounded-2xl">
                 <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                     <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
-                        <tr><th class="px-4 py-3">NIP</th><th class="px-4 py-3">Nama Lengkap</th><th class="px-4 py-3">Setuju WA</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+                        <tr><th class="px-4 py-3">Aksi</th><th class="px-4 py-3">NIP</th><th class="px-4 py-3">Nama Lengkap</th><th class="px-4 py-3">Setuju WA</th><th class="px-4 py-3">Status</th></tr>
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @foreach ($employees as $emp)
                             <tr>
-                                <td class="px-4 py-3 text-ink-muted">{{ $emp->nip ?? '-' }}</td>
-                                <td class="px-4 py-3 font-medium text-ink">{{ $emp->nama_lengkap }}</td>
-                                <td class="px-4 py-3 text-ink-muted">{{ $emp->setuju_whatsapp ? 'Ya' : 'Tidak' }}</td>
-                                <td class="px-4 py-3 text-ink-muted">{{ $emp->aktif ? 'Aktif' : 'Nonaktif' }}</td>
-                                <td class="px-4 py-3 text-right">
-                                    <div class="inline-flex flex-wrap justify-end gap-2">
+                                <td class="px-4 py-3">
+                                    <div class="inline-flex flex-wrap gap-2">
                                         <x-button type="button" variant="secondary" :data-open-modal="'modal-emp-edit-'.$emp->id">Edit</x-button>
                                         <form method="POST" action="{{ route('admin.employees.toggle', ['employee' => $emp->id]) }}">
                                             @csrf
@@ -282,6 +278,10 @@
                                         </form>
                                     </div>
                                 </td>
+                                <td class="px-4 py-3 text-ink-muted">{{ $emp->nip ?? '-' }}</td>
+                                <td class="px-4 py-3 font-medium text-ink">{{ $emp->nama_lengkap }}</td>
+                                <td class="px-4 py-3 text-ink-muted">{{ $emp->setuju_whatsapp ? 'Ya' : 'Tidak' }}</td>
+                                <td class="px-4 py-3 text-ink-muted">{{ $emp->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -348,16 +348,12 @@
             <div class="surface-card overflow-x-auto rounded-2xl">
                 <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                     <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
-                        <tr><th class="px-4 py-3">Username</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Jabatan Aktif</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+                        <tr><th class="px-4 py-3">Aksi</th><th class="px-4 py-3">Username</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Jabatan Aktif</th><th class="px-4 py-3">Status</th></tr>
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @foreach ($users as $usr)
                             <tr>
-                                <td class="px-4 py-3 font-medium text-ink">{{ $usr->username }}</td>
-                                <td class="px-4 py-3 text-ink">{{ $usr->name }}</td>
-                                <td class="px-4 py-3 text-ink-muted">{{ $usr->jabatanAktif?->nama ?? '-' }}</td>
-                                <td class="px-4 py-3 text-ink-muted">{{ $usr->aktif ? 'Aktif' : 'Nonaktif' }}</td>
-                                <td class="px-4 py-3 text-right">
+                                <td class="px-4 py-3">
                                     @if ((int) $usr->id !== (int) auth()->id())
                                         <form method="POST" action="{{ route('admin.users.toggle', ['user' => $usr->id]) }}">
                                             @csrf
@@ -365,6 +361,10 @@
                                         </form>
                                     @endif
                                 </td>
+                                <td class="px-4 py-3 font-medium text-ink">{{ $usr->username }}</td>
+                                <td class="px-4 py-3 text-ink">{{ $usr->name }}</td>
+                                <td class="px-4 py-3 text-ink-muted">{{ $usr->jabatanAktif?->nama ?? '-' }}</td>
+                                <td class="px-4 py-3 text-ink-muted">{{ $usr->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -422,18 +422,18 @@
             <div class="surface-card overflow-x-auto rounded-2xl">
                 <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                     <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
-                        <tr><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama Peran</th><th class="px-4 py-3">Admin Sistem</th><th class="px-4 py-3">Izin</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+                        <tr><th class="px-4 py-3">Aksi</th><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama Peran</th><th class="px-4 py-3">Admin Sistem</th><th class="px-4 py-3">Izin</th></tr>
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @foreach ($roles as $r)
                             <tr>
+                                <td class="px-4 py-3">
+                                    <x-button type="button" variant="secondary" :data-open-modal="'modal-role-izin-'.$r->id">Atur Izin</x-button>
+                                </td>
                                 <td class="px-4 py-3 font-medium text-ink">{{ $r->kode }}</td>
                                 <td class="px-4 py-3 text-ink">{{ $r->nama }}</td>
                                 <td class="px-4 py-3 text-ink-muted">{{ $r->admin_sistem ? 'Ya' : 'Tidak' }}</td>
                                 <td class="px-4 py-3 text-xs text-ink-muted">{{ $r->izin->pluck('kode')->implode(', ') ?: '-' }}</td>
-                                <td class="px-4 py-3 text-right">
-                                    <x-button type="button" variant="secondary" :data-open-modal="'modal-role-izin-'.$r->id">Atur Izin</x-button>
-                                </td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -551,16 +551,12 @@
             <div class="surface-card overflow-x-auto rounded-2xl">
                 <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                     <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
-                        <tr><th class="px-4 py-3">Event</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Percobaan</th><th class="px-4 py-3">Error</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+                        <tr><th class="px-4 py-3">Aksi</th><th class="px-4 py-3">Event</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Percobaan</th><th class="px-4 py-3">Error</th></tr>
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @forelse ($waQueue as $row)
                             <tr>
-                                <td class="px-4 py-3 font-medium text-ink">{{ $row->jenis_event }}</td>
-                                <td class="px-4 py-3 text-ink-muted">{{ $row->status }}</td>
-                                <td class="px-4 py-3 tabular-nums text-ink-muted">{{ $row->percobaan }} / {{ $row->maks_percobaan }}</td>
-                                <td class="px-4 py-3 text-xs text-ink-muted">{{ $row->terakhir_error ?? '-' }}</td>
-                                <td class="px-4 py-3 text-right">
+                                <td class="px-4 py-3">
                                     @if (in_array($row->status, ['gagal', 'tidak_diketahui'], true))
                                         <form method="POST" action="{{ route('admin.wa.retry', ['outbox' => $row->id]) }}">
                                             @csrf
@@ -568,6 +564,10 @@
                                         </form>
                                     @endif
                                 </td>
+                                <td class="px-4 py-3 font-medium text-ink">{{ $row->jenis_event }}</td>
+                                <td class="px-4 py-3 text-ink-muted">{{ $row->status }}</td>
+                                <td class="px-4 py-3 tabular-nums text-ink-muted">{{ $row->percobaan }} / {{ $row->maks_percobaan }}</td>
+                                <td class="px-4 py-3 text-xs text-ink-muted">{{ $row->terakhir_error ?? '-' }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="5" class="px-4 py-8 text-center text-ink-muted">Tidak ada antrean WhatsApp saat ini.</td></tr>

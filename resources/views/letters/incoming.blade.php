@@ -1,15 +1,15 @@
 <x-layout.app title="Surat Masuk">
-    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <h1 class="text-2xl font-semibold tracking-tight text-ink">Surat Masuk</h1>
-            <p class="mt-1 text-sm text-ink-muted">Arsip surat masuk terdaftar pada fakultas yang Anda akses (waktu ditampilkan WIB).</p>
-        </div>
-        @if (auth()->user()?->jabatanAktif?->jenis_jabatan === 'ppid')
+    <div class="mb-5">
+        <h1 class="text-2xl font-semibold tracking-tight text-ink">Surat Masuk</h1>
+    </div>
+
+    @if (auth()->user()?->jabatanAktif?->jenis_jabatan === 'ppid')
+        <div class="mb-4 flex flex-wrap gap-2">
             <a href="{{ route('letters.create') }}" class="btn-gold inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-ink no-underline">
                 + Registrasi Surat
             </a>
-        @endif
-    </div>
+        </div>
+    @endif
 
     <form method="GET" action="{{ route('letters.incoming') }}" class="surface-card mb-5 flex flex-wrap items-end gap-3 rounded-2xl p-4 sm:p-5">
         <div class="min-w-45 flex-1">
@@ -44,27 +44,20 @@
             <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                 <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
                     <tr>
+                        <th class="px-5 py-3.5">Aksi</th>
                         <th class="px-5 py-3.5">Nomor Arsip</th>
                         <th class="px-5 py-3.5">Perihal</th>
                         <th class="px-5 py-3.5">Tgl. Surat</th>
                         <th class="px-5 py-3.5">Terdaftar (WIB)</th>
                         <th class="px-5 py-3.5">Status</th>
-                        <th class="px-5 py-3.5 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border/60 bg-panel">
                     @foreach ($items as $reg)
                         @php $surat = $reg->surat; @endphp
                         <tr class="transition-colors duration-150 hover:bg-active-surface/35">
-                            <td class="px-5 py-4 font-semibold tabular-nums text-ink">{{ $reg->nomor_arsip }}</td>
-                            <td class="px-5 py-4 text-ink">{{ $surat?->perihal }}</td>
-                            <td class="px-5 py-4 tabular-nums text-ink-muted">{{ $surat?->tanggal_surat?->format('d/m/Y') ?? '-' }}</td>
-                            <td class="px-5 py-4 tabular-nums text-ink-muted">{{ \App\Support\LetterTiming::formatWib($reg->terdaftar_pada) }}</td>
                             <td class="px-5 py-4">
-                                <x-status-badge :status="$surat?->status?->kode ?? 'in_progress'" />
-                            </td>
-                            <td class="px-5 py-4 text-right">
-                                <div class="inline-flex flex-wrap justify-end gap-2">
+                                <div class="inline-flex flex-wrap gap-2">
                                     <a
                                         href="{{ route('letters.show', ['surat' => $reg->surat_id]) }}"
                                         class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-ink no-underline"
@@ -84,6 +77,13 @@
                                         Cetak
                                     </a>
                                 </div>
+                            </td>
+                            <td class="px-5 py-4 font-semibold tabular-nums text-ink">{{ $reg->nomor_arsip }}</td>
+                            <td class="px-5 py-4 text-ink">{{ $surat?->perihal }}</td>
+                            <td class="px-5 py-4 tabular-nums text-ink-muted">{{ $surat?->tanggal_surat?->format('d/m/Y') ?? '-' }}</td>
+                            <td class="px-5 py-4 tabular-nums text-ink-muted">{{ \App\Support\LetterTiming::formatWib($reg->terdaftar_pada) }}</td>
+                            <td class="px-5 py-4">
+                                <x-status-badge :status="$surat?->status?->kode ?? 'in_progress'" />
                             </td>
                         </tr>
                     @endforeach

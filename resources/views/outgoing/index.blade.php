@@ -9,16 +9,8 @@
 
 <x-layout.app :title="$label.' - Register Surat Keluar'">
     <div class="space-y-6">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-semibold tracking-tight text-ink">{{ $label }}</h1>
-                <p class="mt-1 text-sm text-ink-muted">
-                    {{ $fakultas->nama ?? '' }} · Status SOP: {{ $sopStatus }}.
-                </p>
-            </div>
-            <x-button type="button" variant="primary" data-open-modal="modal-outgoing-create">
-                + Tambah {{ $label }}
-            </x-button>
+        <div>
+            <h1 class="text-2xl font-semibold tracking-tight text-ink">{{ $label }}</h1>
         </div>
 
         @if (session('status'))
@@ -51,17 +43,23 @@
             @endforeach
         </nav>
 
+        <div class="flex flex-wrap gap-2">
+            <x-button type="button" variant="primary" data-open-modal="modal-outgoing-create">
+                + Tambah {{ $label }}
+            </x-button>
+        </div>
+
         <div class="surface-card overflow-x-auto rounded-2xl">
             @if ($items->isEmpty())
                 <div class="px-6 py-12 text-center">
                     <p class="text-sm font-medium text-ink">Belum ada data pada register {{ $label }}.</p>
-                    <p class="mt-1 text-xs text-ink-muted">Klik tombol + Tambah di kanan atas untuk mengalokasikan nomor surat resmi pertama.</p>
                 </div>
             @else
                 <table class="w-full min-w-[960px] border-collapse text-left text-sm">
                     <thead class="border-b border-border/70 bg-canvas/70 text-xs font-semibold text-ink-muted">
                         <tr>
                             <th class="px-4 py-3">Urut</th>
+                            <th class="px-4 py-3">Aksi</th>
                             <th class="px-4 py-3">Nomor Surat</th>
                             <th class="px-4 py-3">Tentang</th>
                             <th class="px-4 py-3">Tgl. Keluar</th>
@@ -70,13 +68,20 @@
                             <th class="px-4 py-3">Permintaan</th>
                             <th class="px-4 py-3">Penandatangan</th>
                             <th class="px-4 py-3">Status</th>
-                            <th class="px-4 py-3 text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @foreach ($items as $item)
                             <tr class="transition-colors duration-150 hover:bg-active-surface/35">
                                 <td class="px-4 py-3 tabular-nums text-ink">{{ $item->nomor_urut ?? '-' }}</td>
+                                <td class="px-4 py-3">
+                                    <a
+                                        href="{{ route('outgoing.show', ['outgoing' => $item->id]) }}"
+                                        class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-ink no-underline"
+                                    >
+                                        Detail
+                                    </a>
+                                </td>
                                 <td class="px-4 py-3 font-medium text-ink">{{ $item->nomor_surat ?? 'Belum bernomor' }}</td>
                                 <td class="px-4 py-3 text-ink">{{ $item->tentang }}</td>
                                 <td class="px-4 py-3 tabular-nums text-ink-muted">{{ $item->tanggal_keluar?->format('d/m/Y') }}</td>
@@ -94,14 +99,6 @@
                                             Aktif
                                         </span>
                                     @endif
-                                </td>
-                                <td class="px-4 py-3 text-right">
-                                    <a
-                                        href="{{ route('outgoing.show', ['outgoing' => $item->id]) }}"
-                                        class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-ink no-underline"
-                                    >
-                                        Detail
-                                    </a>
                                 </td>
                             </tr>
                         @endforeach

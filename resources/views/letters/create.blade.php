@@ -1,10 +1,7 @@
 <x-layout.app title="Registrasi Surat Masuk">
     <div class="mx-auto max-w-3xl space-y-6">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-semibold tracking-tight text-ink">Registrasi Surat Masuk Baru</h1>
-                <p class="mt-1 text-sm text-ink-muted">{{ $fakultas->nama }} · Nomor arsip dan token QR dibuat otomatis saat disimpan.</p>
-            </div>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <h1 class="text-2xl font-semibold tracking-tight text-ink">Registrasi Surat Masuk Baru</h1>
             <a href="{{ route('letters.incoming') }}" class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-medium text-ink no-underline">
                 Kembali
             </a>

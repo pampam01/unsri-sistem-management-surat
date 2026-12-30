@@ -9,11 +9,8 @@
 
 <x-layout.app :title="$label.' - '.($outgoing->nomor_surat ?? 'Detail')">
     <div class="mx-auto max-w-4xl space-y-6">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-semibold tracking-tight text-ink">{{ $outgoing->nomor_surat ?? 'Belum bernomor' }}</h1>
-                <p class="mt-1 text-sm text-ink-muted">{{ $label }} · {{ $outgoing->fakultas?->nama ?? '-' }} · SOP: {{ $sopStatus }}</p>
-            </div>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <h1 class="text-2xl font-semibold tracking-tight text-ink">{{ $outgoing->nomor_surat ?? 'Belum bernomor' }}</h1>
             <a href="{{ route('outgoing.index', ['jenis' => $outgoing->jenis_register]) }}" class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-medium text-ink no-underline">
                 Kembali ke Register
             </a>
@@ -96,19 +93,13 @@
         </section>
 
         @if ($canEditMeta || $canCancel)
-            <div class="surface-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
-                <div>
-                    <h2 class="text-sm font-semibold text-ink">Aksi Surat Keluar</h2>
-                    <p class="mt-0.5 text-xs text-ink-muted">Perubahan metadata dan pembatalan dilakukan melalui jendela dialog agar tampilan tetap rapi.</p>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    @if ($canEditMeta)
-                        <x-button type="button" variant="secondary" data-open-modal="modal-outgoing-edit">Ubah Metadata</x-button>
-                    @endif
-                    @if ($canCancel)
-                        <x-button type="button" variant="secondary" data-open-modal="modal-outgoing-cancel">Batalkan Nomor</x-button>
-                    @endif
-                </div>
+            <div class="surface-card flex flex-wrap items-center gap-3 rounded-2xl p-4">
+                @if ($canEditMeta)
+                    <x-button type="button" variant="secondary" data-open-modal="modal-outgoing-edit">Ubah Metadata</x-button>
+                @endif
+                @if ($canCancel)
+                    <x-button type="button" variant="secondary" data-open-modal="modal-outgoing-cancel">Batalkan Nomor</x-button>
+                @endif
             </div>
         @endif
     </div>

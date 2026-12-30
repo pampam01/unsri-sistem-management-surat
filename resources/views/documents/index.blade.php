@@ -15,17 +15,15 @@
 
 <x-layout.app :title="'Dokumen - '.$surat->perihal">
     <div class="space-y-6">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-semibold tracking-tight text-ink">Dokumen Surat</h1>
-                <p class="mt-1 text-sm text-ink-muted">{{ $surat->perihal }} · {{ $fakultas->nama }} · Tahap balasan: <strong class="text-ink">{{ $tahapLabel }}</strong></p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-                <x-button type="button" variant="primary" data-open-modal="modal-doc-upload">+ Unggah Berkas</x-button>
-                <a href="{{ route('letters.incoming') }}" class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-medium text-ink no-underline">
-                    Kembali
-                </a>
-            </div>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <h1 class="text-2xl font-semibold tracking-tight text-ink">Dokumen Surat</h1>
+            <a href="{{ route('letters.incoming') }}" class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-medium text-ink no-underline">
+                Kembali
+            </a>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+            <x-button type="button" variant="primary" data-open-modal="modal-doc-upload">+ Unggah Berkas</x-button>
         </div>
 
         @if (session('status'))
@@ -66,13 +64,13 @@
                 <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                     <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
                         <tr>
+                            <th class="px-4 py-3">Aksi</th>
                             <th class="px-4 py-3">Jenis</th>
                             <th class="px-4 py-3">Versi</th>
                             <th class="px-4 py-3">Nama Berkas</th>
                             <th class="px-4 py-3">Ukuran</th>
                             <th class="px-4 py-3">SHA-256</th>
                             <th class="px-4 py-3">Diunggah (WIB)</th>
-                            <th class="px-4 py-3 text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
@@ -82,17 +80,17 @@
                                 $ver = $row['versi'];
                             @endphp
                             <tr>
+                                <td class="px-4 py-3">
+                                    <a href="{{ route('documents.download', ['versi' => $ver->id]) }}" class="inline-flex min-h-11 items-center text-sm font-medium text-ink underline">
+                                        Unduh
+                                    </a>
+                                </td>
                                 <td class="px-4 py-3 font-medium text-ink">{{ $dok->jenis }}</td>
                                 <td class="px-4 py-3 tabular-nums text-ink-muted">v{{ $ver->nomor_versi }}</td>
                                 <td class="px-4 py-3 text-ink">{{ $ver->nama_asli }}</td>
                                 <td class="px-4 py-3 tabular-nums text-ink-muted">{{ number_format($ver->ukuran_byte / 1024, 1) }} KB</td>
                                 <td class="px-4 py-3 font-mono text-xs text-ink-muted">{{ substr($ver->sha256, 0, 12) }}</td>
                                 <td class="px-4 py-3 tabular-nums text-ink-muted">{{ \App\Support\LetterTiming::formatWib($ver->diunggah_pada) }}</td>
-                                <td class="px-4 py-3 text-right">
-                                    <a href="{{ route('documents.download', ['versi' => $ver->id]) }}" class="inline-flex min-h-11 items-center text-sm font-medium text-ink underline">
-                                        Unduh
-                                    </a>
-                                </td>
                             </tr>
                         @endforeach
                     </tbody>

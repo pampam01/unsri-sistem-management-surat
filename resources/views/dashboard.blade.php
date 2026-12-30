@@ -1,12 +1,7 @@
 <x-layout.app title="Ringkasan">
     <div class="space-y-6">
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-                <h1 class="text-2xl font-semibold tracking-tight text-ink">Ringkasan Persuratan</h1>
-                <p class="mt-1 text-sm text-ink-muted">
-                    Statistik terisolasi sesuai fakultas dan jabatan aktif ({{ $summary['periode_label'] }}).
-                </p>
-            </div>
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <h1 class="text-2xl font-semibold tracking-tight text-ink">Ringkasan Persuratan</h1>
             <a href="{{ route('letters.tasks') }}" class="btn-gold inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold text-ink no-underline">
                 Buka Tugas Saya
             </a>

@@ -11,12 +11,7 @@
                         class="h-10 w-10 object-contain"
                     >
                 </span>
-                <div>
-                    <h1 class="text-2xl font-semibold tracking-tight text-ink">E-Surat UNSRI</h1>
-                    <p class="mt-0.5 text-sm text-ink-muted">
-                        Pelacakan status surat berdasarkan nomor surat, nomor arsip, atau token QR resmi.
-                    </p>
-                </div>
+                <h1 class="text-2xl font-semibold tracking-tight text-ink">E-Surat UNSRI</h1>
             </div>
 
             @auth
@@ -32,10 +27,7 @@
 
         <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
             <form method="GET" action="{{ route('tracking.index') }}" class="surface-card space-y-4 rounded-2xl p-5">
-                <div>
-                    <h2 class="text-sm font-semibold text-ink">Cari Nomor Surat</h2>
-                    <p class="mt-0.5 text-xs text-ink-muted">Tambahkan kode fakultas dan tahun bila nomor sama di beberapa unit.</p>
-                </div>
+                <h2 class="text-sm font-semibold text-ink">Cari Nomor Surat</h2>
                 <div>
                     <label for="nomor" class="block text-xs font-semibold text-ink-muted">Nomor Surat atau Nomor Arsip</label>
                     <input
@@ -83,10 +75,7 @@
                 onsubmit="event.preventDefault(); const t = document.getElementById('qr-token-input').value.trim(); if (t) { window.location.href = '{{ url('/lacak') }}/' + encodeURIComponent(t); }"
             >
                 <div class="space-y-4">
-                    <div>
-                        <h2 class="text-sm font-semibold text-ink">Scan QR Code</h2>
-                        <p class="mt-0.5 text-xs text-ink-muted">Arahkan kamera ke kotak QR Code bukti surat, unggah foto/screenshot QR, atau tempel token.</p>
-                    </div>
+                    <h2 class="text-sm font-semibold text-ink">Scan QR Code</h2>
 
                     <div class="flex flex-wrap gap-2">
                         <x-button

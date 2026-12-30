@@ -1,256 +1,266 @@
-RINGKASAN TEKNIS PROYEK E-SURAT UNSRI
-Tanggal: 2026-12-30 (WIB)
+RINGKASAN MENYELURUH APLIKASI E-SURAT UNSRI
+Diperbarui: 2026-12-30 (WIB)
 Root Workspace: d:\tugas kuliah\unsri\surat.ft.unsri.ac.id\unsri-sistem-management-surat
 
 ========================================================================
-1. GAMBARAN UMUM & LINGKUNGAN
+1. GAMBARAN UMUM, ARSITEKTUR & LINGKUNGAN
 ========================================================================
 - Aplikasi: Sistem Manajemen Persuratan Fakultas (E-Surat UNSRI) dalam satu
   modular monolith Laravel di root proyek (tanpa subfolder bersarang).
-- Sumber Spesifikasi: ESurat_UNSRI_v2/Spesifikasi_ESurat_UNSRI_v2.md dan
-  ESurat_UNSRI_v2/esurat-unsri/SKILL.md (tidak dimodifikasi).
+- Sumber Acuan:
+  - ESurat_UNSRI_v2/Spesifikasi_ESurat_UNSRI_v2.md (tidak dimodifikasi)
+  - ESurat_UNSRI_v2/esurat-unsri/SKILL.md (tidak dimodifikasi)
+  - Perbandingan sistem lama: arsitektur_sistem_esurat.md
+- Pola Kode:
+  Controller tipis -> Validasi -> Gate/Policy -> Action (DB::transaction)
+  -> Model -> Job (DB::afterCommit).
 - Target Spesifikasi: PHP 8.4, MySQL 8.4 LTS.
-- Lingkungan Lokal Aktual (Laragon, Windows):
-  - PHP 8.3.6
-  - MySQL 8.0.30 (127.0.0.1:3306)
-  - Laravel 13.49.0
+- Lingkungan Lokal (Laragon, Windows):
+  - PHP 8.3.6, MySQL 8.0.30 (127.0.0.1:3306), Laravel 13.49.0
   - Vite 7.3.8, Blade + Alpine.js + Tailwind CSS
-- Database:
-  - esurat_unsri (pengembangan)
-  - esurat_unsri_testing (PHPUnit - memakai MySQL asli, bukan SQLite)
-- Konvensi Penamaan (override yang disetujui user):
-  - Tabel, kolom, index, dan helper/konstanta domain memakai Bahasa Indonesia:
-    unit, jabatan, pegawai, peran, izin, peran_izin, penugasan, delegasi,
+  - Database: esurat_unsri (dev) dan esurat_unsri_testing (PHPUnit MySQL)
+- Konvensi Penamaan:
+  - Tabel, kolom, index, dan konstanta domain memakai Bahasa Indonesia
+    (unit, jabatan, pegawai, peran, izin, peran_izin, penugasan, delegasi,
     instruksi_disposisi, sifat_surat, status_surat, klasifikasi_surat,
     asal_surat, surat, log_audit, seri_nomor, alokasi_nomor,
     registrasi_fakultas, kunci_idempotensi, perpindahan_surat,
     perpindahan_instruksi, tembusan_surat, dokumen, versi_dokumen,
     surat_keluar, riwayat_status, token_pelacakan, outbox,
-    karantina_impor_lama.
+    karantina_impor_lama).
   - Core Laravel (users, sessions, cache, jobs, id, created_at, updated_at),
     nama file/class, dan hook framework tetap Bahasa Inggris.
 - Zona Waktu:
-  - Semua timestamp disimpan dalam UTC (APP_TIMEZONE=UTC).
-  - Ditampilkan & difilter dalam Asia/Jakarta / WIB
-    (ESURAT_DISPLAY_TIMEZONE=Asia/Jakarta).
+  - Disimpan dalam UTC (APP_TIMEZONE=UTC).
+  - Ditampilkan & difilter dalam WIB (ESURAT_DISPLAY_TIMEZONE=Asia/Jakarta).
+  - tanggal_surat (DATE dokumen asli) dipisahkan ketat dari timestamp UTC
+    dan TIDAK PERNAH dipakai menghitung umur surat.
 - Kesiapan Hosting Non-VPS (Shared Hosting / cPanel):
-  - QUEUE_CONNECTION=database (kompatibel cron:
+  - QUEUE_CONNECTION=database (cron:
     php artisan queue:work --stop-when-empty --tries=3 --max-time=50).
-  - Cache versi dashboard berbasis UUID (tidak wajib Redis).
-  - Notifikasi web memakai endpoint polling GET /notifikasi/belum-dibaca
-    (tidak wajib daemon Reverb/WebSocket).
+  - Cache dashboard memakai kunci versi UUID (tanpa wajib Redis).
+  - Notifikasi web memakai polling GET /notifikasi/belum-dibaca
+    (tanpa wajib daemon WebSocket/Reverb).
+  - QR Code dibuat dengan bacon/bacon-qr-code (SVG pure PHP, tanpa GD/Imagick).
 
 ========================================================================
 2. STATUS BACKLOG & RISIKO (T01-T32)
 ========================================================================
 - TASKS.md : 32 / 32 task berstatus done (bukti di tasks/T01.md - T32.md).
 - BUGS.md  : 32 / 32 risiko (R01-R32) berstatus Tested without reproduction.
-- Migrasi  : 21 migrasi (3 inti Laravel + 18 domain) berstatus [Ran],
-             masing-masing sudah diuji naik -> rollback -> naik ulang.
+- Migrasi  : 21 migrasi (3 inti Laravel + 18 domain) berstatus [Ran].
 
-Ringkasan Modul:
-A. Fondasi, Organisasi, RBAC & Auth (T01-T07)
-   - MySQL InnoDB, utf8mb4_unicode_ci, strict => true, mode SQL eksplisit.
-   - Hierarki unit & jabatan (jabatan.kode non-unik untuk kolisi P-10);
-     validasi siklus pada model saving.
-   - pegawai, users, peran, izin, peran_izin, penugasan, delegasi
-     (lockForUpdate pada jabatan induk untuk cegah overlap & siklus).
-   - AuthController (rate limit 5/60s, regenerasi sesi, error generik),
-     EnsureActiveSession (alias aktif.sesi), RedactSensitiveDataProcessor
-     (masking rahasia/token/kontak di log).
-   - Gate manage-global-admin (Super Admin TIDAK otomatis mendapat
-     letter.sign sesuai U01).
-   - Design system UNSRI (logo PNG transparan, sidebar kiri @auth, drawer
-     mobile, kontras WCAG 6.22:1-15.40:1, status-badge aman grayscale).
-   - MasterDataSeeder idempoten: 19 instruksi disposisi, 4 sifat, 5 status
-     (4 bisa_dipilih_kirim=true).
-
-B. Alur Surat Masuk & Disposisi (T08-T17)
-   - Pemisahan tegas tanggal_surat (DATE dokumen asli - TIDAK PERNAH dipakai
-     menghitung umur) vs diajukan_pada/diterima_awal_pada (TIMESTAMP UTC).
-   - Rekomendasi PPID (RecommendPpidQuery: antrean terkecil -> terlama idle
-     -> id).
-   - Ambil alih (TakeoverPendingLetter + log_audit + HTTP 409
-     VersionConflictException).
-   - Registrasi arsip (RegisterFacultyArchive, lock order surat -> seri_nomor,
-     idempotensi kunci_idempotensi).
-   - Transfer atomik (TransferLetter): kolom generated MySQL surat_terbuka_id
-     dengan unique key uq_perpindahan_surat_terbuka menjamin maksimal satu
-     pemegang terbuka.
-   - Routing lintas fakultas (wajib masuk lewat ppid jika fakultas belum
-     mencatat registrasi_fakultas), pengembalian (ReturnLetter + eskalasi
-     bila pemegang lama non-aktif), tembusan read-only (tembusan_surat +
-     LetterCopyPolicy).
-   - Inbox & riwayat (LetterInboxQuery, LetterTiming), dialog disposisi
-     (disposition-dialog.blade.php).
-
-C. Dokumen, Penomoran, Balasan & Siklus Akhir (T18-T24)
-   - Upload privat berversi di disk local (dokumen, versi_dokumen, FK
-     fk_tembusan_versi_dokumen, SHA-256, maks 10 MB, orphan cleanup saat
-     transaksi DB gagal).
-   - Alur 3 tahap (UploadReplyStage): konsep (DOCX, reply.draft) -> paraf
-     (PDF, reply.initial) -> final (PDF, letter.sign). Revisi konsep setelah
-     paraf/final otomatis memicu perlu_paraf_ulang tanpa menghapus versi lama.
-   - Penomoran resmi (AllocateOfficialNumber + CancelNumberAllocation): seri
-     ALL/AF1/AF2, lockForUpdate pada seri_nomor (tanpa COUNT/MAX), year
-     rollover, nomor batal tidak dipakai ulang, seri beku (dibekukan=true)
-     ditolak.
-   - 11 register surat keluar (config/outgoing_registers.php, tabel
-     surat_keluar dengan tanggal_keluar & uq_surat_keluar_surat_asal,
-     OutgoingLetterPolicy, guard immutability nomor_surat terbit). 6 jenis
-     tanpa bukti izin sistem lama dibiarkan view-only menunggu SOP.
-   - Balasan final tunggal (UploadFinalReply): unggah ulang mereferensikan
-     surat_keluar & alokasi_nomor yang sama tanpa alokasi ganda/salin file.
-   - Penyelesaian (CompleteLetter): catatan wajib, PDF final + surat_keluar
-     wajib hanya bila butuh_balasan=true, menutup perpindahan_surat, mengisi
-     selesai_pada.
-   - Buka kembali (ReopenLetter + riwayat_status): khusus Super Admin
-     (manage-global-admin), alasan wajib, mencabut aktif_publik versi lama
-     tanpa hapus file, menambah jeda ke total_jeda_detik, mengembalikan
-     custody (fallback ke AuditEvent letter.completed terakhir bila tanpa
-     perpindahan_surat).
-
-D. Pelacakan Publik, Notifikasi, Dashboard, Laporan & Impor (T25-T32)
-   - Pelacakan publik (PublicTrackingController, token_pelacakan SHA-256
-     hash, RotateTrackingToken, rate limit): deteksi nomor ambigu -> minta
-     fakultas+tahun/QR, DTO allow-list publik, surat rahasia 403, token
-     dicabut/reopen 404.
-   - Notifikasi (outbox, OutboxMessage::enqueueOnce via DB::afterCommit):
-     DispatchOutboxNotification (web), routes/channels.php
-     (PositionPolicy::subscribeChannel), endpoint polling
-     GET /notifikasi/belum-dibaca.
-   - WhatsApp (WhatsappProvider, FakeWhatsappProvider,
-     SendWhatsappNotification, RetryFailedWhatsappOutbox): cek opt-in
-     setuju_whatsapp live, pesan minimal tanpa lampiran/catatan, masking
-     digit pada error, worker lease 5 menit, rekonsiliasi wajib untuk status
-     tidak_diketahui sebelum kirim ulang, retry khusus Super Admin.
-   - Dashboard (DashboardSummaryQuery, dashboard.blade.php): cek izin live
-     sebelum membaca cache, key menyertakan (user_id, jabatan_id, fakultas_id,
-     role_hash, versi_akses, periode), invalidasi post-commit terpasang di
-     RegisterFacultyArchive, TransferLetter, CompleteLetter, ReopenLetter,
-     dan UploadFinalReply.
-   - Laporan (MonthlyRecapQuery, ReportController, reports/recap.blade.php,
-     reports/disposition-print.blade.php): batas bulan setengah-terbuka WIB
-     [start_utc, end_exclusive_utc), streaming CSV chunkById(200), proteksi
-     formula injection (=, +, -, @, \t, \r termasuk spasi awal), header
-     Cache-Control: private, no-store dan X-Content-Type-Options: nosniff.
-   - Impor lama (karantina_impor_lama, esurat:import-legacy {file} {--dry-run}):
-     idempoten, karantina P-10 terpisah, bekukan seri ambigu, jaga leading
-     zero, rollover tahun, 0 notifikasi terkirim.
-   - Performa (SyntheticLoadSeeder, QueryScalingTest) & runbook pemulihan
-     (docs/recovery-runbook.md).
+Cakupan Modul Backend:
+- Fondasi & Organisasi (T01-T03): MySQL InnoDB strict mode, unit, jabatan
+  (kode non-unik menjaga kolisi P-10), pegawai, validasi siklus hierarki.
+- Auth & Keamanan (T04-T05): AuthController (bcrypt, rate limit 5/60s,
+  regenerasi sesi), EnsureActiveSession (cek aktif live di DB + header
+  anti-cache no-store/no-cache/Pragma/Expires + pageshow bfcache reload
+  agar tombol Back setelah Logout tidak menampilkan halaman lama),
+  RedactSensitiveDataProcessor (masking rahasia/token/kontak di log).
+- Delegasi & RBAC (T06): CreateDelegation (lockForUpdate, cek overlap dan
+  siklus), Gate manage-global-admin (Super Admin TIDAK otomatis punya
+  letter.sign sesuai U01).
+- Surat Masuk & Disposisi (T08-T17): RecommendPpidQuery,
+  TakeoverPendingLetter (409 VersionConflictException),
+  RegisterFacultyArchive (lock order surat -> seri_nomor, idempotensi),
+  TransferLetter (kolom generated surat_terbuka_id unik), routing lintas
+  fakultas, ReturnLetter + eskalasi, tembusan read-only, LetterInboxQuery,
+  LetterTiming.
+- Dokumen & Surat Keluar (T18-T24): StorePrivateDocumentVersion (disk
+  privat local, SHA-256, maks 10 MB, orphan cleanup), UploadReplyStage
+  (konsep DOCX -> paraf PDF -> final PDF, perlu_paraf_ulang saat revisi),
+  AllocateOfficialNumber & CancelNumberAllocation (seri ALL/AF1/AF2,
+  lockForUpdate, tanpa COUNT/MAX, nomor batal tidak dipakai ulang),
+  11 jenis register surat_keluar (OutgoingLetterPolicy, immutability
+  nomor_surat), UploadFinalReply, CompleteLetter, ReopenLetter +
+  riwayat_status (khusus Super Admin, cabut akses publik, hitung jeda).
+- Pelacakan Publik & QR (T25 + QR Update): PublicTrackingController,
+  token_pelacakan hash SHA-256, RotateTrackingToken, deteksi nomor ambigu,
+  QR SVG (App\Support\QrSvg), ekspor PNG 512x512 px + quiet zone putih,
+  cetak khusus kartu #qr-receipt-card (body.print-qr-only), scanner kamera
+  WebRTC (BarcodeDetector + fallback jsQR lazy-load) & unggah gambar QR.
+- Notifikasi, Dashboard, Laporan & Impor (T26-T32): outbox +
+  DB::afterCommit, DispatchOutboxNotification (web), WhatsappProvider +
+  FakeWhatsappProvider (opt-in live, pesan minimal, lease 5 menit,
+  rekonsiliasi sebelum retry), RetryFailedWhatsappOutbox,
+  DashboardSummaryQuery (cek izin live + invalidasi post-commit),
+  MonthlyRecapQuery & ReportController (batas WIB->UTC, CSV streaming
+  chunkById(200), proteksi formula injection), esurat:import-legacy
+  (karantina_impor_lama, dry-run & idempoten), SyntheticLoadSeeder,
+  QueryScalingTest, docs/recovery-runbook.md.
 
 ========================================================================
-3. ROUTE UTAMA & UI YANG TERSEDIA
+3. KEDUDUKAN & FUNGSI UI (SEMUA HALAMAN)
 ========================================================================
-Publik:
-- GET  /                        -> Portal Lacak Surat (nomor/arsip + input
-                                   Token QR + tombol Masuk Pegawai)
-- GET  /lacak                   -> Pencarian nomor surat/arsip (rate limit)
-- GET  /lacak/{token}           -> Status via token QR (rate limit)
-- GET  /lacak/{token}/unduh     -> Unduh PDF final publik (rate limit)
-- GET|POST /login               -> Login pegawai
+Desain: Palet UNSRI kalem (Tailwind + Vite), logo UNSRI transparan,
+sidebar kiri untuk pengguna login (drawer di layar mobile), header sticky,
+status-badge aman grayscale, dan komponen pop-up bersama <x-modal>
+(Escape/backdrop close, fokus kembali, auto-reopen via _modal saat
+validasi gagal).
 
-Terautentikasi (middleware: auth, aktif.sesi):
-- GET  /dashboard               -> Ringkasan terisolasi + cache post-commit
-- GET  /tugas-saya              -> Inbox posisi + tombol Dokumen & Kirim
-- POST /surat/{surat}/kirim     -> Submit disposisi/transfer
-- GET  /surat-masuk             -> Arsip fakultas + tombol Dokumen
-- GET|POST /surat/{surat}/dokumen -> UI unggah & riwayat versi dokumen
-- GET  /dokumen/versi/{versi}   -> Unduh privat terotorisasi (streaming)
-- GET  /surat-keluar/{jenis?}   -> Register 11 jenis surat keluar
-- GET  /laporan/rekap-bulanan   -> Rekap bulanan WIB
-- GET  /laporan/rekap-bulanan/csv -> Ekspor CSV streaming aman
-- GET  /laporan/disposisi/{surat} -> Cetak lembar disposisi
-- GET  /notifikasi/belum-dibaca -> Endpoint JSON polling badge notifikasi
-- POST /logout                  -> Logout & invalidasi sesi
-- GET  /me                      -> Info JSON sesi aktif
+A. Halaman Publik (tanpa login)
+- GET / & GET /lacak (resources/views/tracking/index.blade.php)
+  Fungsi: Lacak status surat via Nomor Surat/Arsip, Token QR manual,
+  Scan Kamera QR, atau Unggah Gambar QR.
+  Status: Selesai.
+- GET /lacak/{token} & /lacak/{token}/unduh
+  Fungsi: Status publik & unduh PDF final aktif lewat token QR (rate limit).
+  Status: Selesai.
+- GET|POST /login (resources/views/auth/login.blade.php)
+  Fungsi: Masuk pegawai (username + password, bcrypt, rate limit).
+  Status: Selesai (OTP lama di HTML sengaja dibuang).
+
+B. Halaman Operasional (sidebar kiri, middleware: auth, aktif.sesi)
+- GET /dashboard (resources/views/dashboard.blade.php)
+  Fungsi: 5 kartu KPI (Tugas Menunggu, Masuk/Keluar Hari Ini & Tahun Ini),
+  distribusi status surat masuk, beban tugas aktif per jabatan, rekap
+  surat keluar bulan berjalan, daftar surat terbaru (terisolasi fakultas).
+  Status: Berjalan. Belum ada: matriks 12 bulan (masuk & keluar per jenis).
+- GET /tugas-saya (resources/views/letters/tasks.blade.php)
+  Fungsi: Inbox surat yang sedang dipegang jabatan aktif, umur global,
+  status baca, filter, tombol Dokumen, dan drawer Kirim & Disposisi.
+  Status: Selesai.
+- POST /surat/{surat}/kirim (components/disposition-dialog.blade.php)
+  Fungsi: Drawer disposisi (scroll penuh, U16), penerima utama, status,
+  19 instruksi disposisi, catatan, tembusan read-only, riwayat perjalanan.
+  Status: Selesai. Belum ada: opsi sembunyikan 19 checkbox khusus PPID.
+- GET /surat-masuk (resources/views/letters/incoming.blade.php)
+  Fungsi: Arsip fakultas, filter cari/tanggal WIB/limit, tombol
+  + Registrasi Surat (PPID), Detail, Dokumen, Cetak Disposisi.
+  Status: Berjalan. Belum ada: tombol Kirim langsung di baris tabel dan
+  kolom lengkap tambahan (Asal/Sifat/Klasifikasi/Tujuan/Posisi/Operator).
+- GET|POST /surat-masuk/baru (resources/views/letters/create.blade.php)
+  Fungsi: Form registrasi surat masuk baru (halaman penuh, bukan modal).
+  Status: Selesai.
+- GET /surat/{surat}/detail (resources/views/letters/show.blade.php)
+  Fungsi: Info lengkap surat, QR Code SVG sekali tampil, Simpan QR (PNG)
+  512x512, Cetak kartu QR saja, Terbitkan Ulang QR, riwayat perjalanan,
+  riwayat pembukaan kembali, log audit, serta modal pop-up:
+  Koreksi Metadata (PPID), Tandai Selesai (pemegang aktif), Buka Kembali
+  (Super Admin).
+  Status: Selesai.
+- GET|POST /surat/{surat}/dokumen (resources/views/documents/index.blade.php)
+  Fungsi: Riwayat versi dokumen & modal pop-up unggah lampiran / konsep
+  DOCX / PDF paraf / PDF final bertanda tangan.
+  Status: Selesai.
+- GET /dokumen/versi/{versi}
+  Fungsi: Unduh streaming privat terotorisasi (Cache-Control: private, no-store).
+  Status: Selesai.
+- GET|POST /surat-keluar/{jenis?} & /surat-keluar/detail/{outgoing}
+  (resources/views/outgoing/index.blade.php & show.blade.php)
+  Fungsi: 1 template reusable dengan tab 11 jenis register, 4 kolom
+  pejabat/pembuat lengkap (Pengambil No., Pembuat, Permintaan,
+  Penandatangan), modal pop-up + Tambah, Ubah Metadata (nomor terkunci),
+  dan Batalkan Nomor (arsip batal, tidak dipakai ulang).
+  Status: Berjalan. Belum ada: upload berkas final (file_out) pada form
+  Surat Keluar. 6 jenis register SOP belum terverifikasi tetap view-only
+  sesuai config/outgoing_registers.php.
+- GET /laporan/rekap-bulanan & /csv (resources/views/reports/recap.blade.php)
+  Fungsi: Rekap bulanan WIB + ekspor CSV streaming aman formula injection.
+  Status: Selesai.
+- GET /laporan/disposisi/{surat} (reports/disposition-print.blade.php)
+  Fungsi: Lembar disposisi HTML siap cetak (window.print(), isolasi fakultas).
+  Status: Selesai.
+
+C. Halaman Administrasi (khusus Super Admin, Gate: manage-global-admin)
+- GET /admin/master/{jenis?} (resources/views/admin/master.blade.php)
+  Controller: ReferenceMasterController -> SaveReferenceMaster,
+  ToggleReferenceMaster.
+  Fungsi: Tab asal, disposisi, klasifikasi, sifat, status; modal + Tambah,
+  modal Edit per baris, tombol Nonaktifkan/Aktifkan (soft toggle).
+  Status: Selesai.
+- GET /admin/sistem/{tab?} (resources/views/admin/system.blade.php)
+  Controller: SystemAdminController -> SaveOrganizationEntity,
+  CreateSystemUser, SyncRolePermissions, CreateDelegation,
+  RetryFailedWhatsappOutbox.
+  Fungsi:
+  - Tab unit, jabatan, pegawai: modal + Tambah, modal Edit, toggle aktif.
+  - Tab users: modal + Buat Akun (bcrypt), toggle aktif (kecuali diri sendiri).
+  - Tab peran: daftar peran & modal Atur Izin (sinkronisasi peran_izin).
+  - Tab delegasi: daftar & modal + Tambah Delegasi (WIB -> UTC).
+  - Tab antrean_wa: daftar antrean WA & tombol Coba Ulang.
+  Status: Selesai. Belum ada: 2 kartu ringkasan Pengguna Aktif/Nonaktif.
 
 ========================================================================
-4. AKUN DEMO LOKAL (DemoLocalSeeder, database: esurat_unsri)
+4. STRUKTUR MODUL KODE (APP/)
 ========================================================================
-Semua akun memakai password: password123
-(DemoLocalSeeder otomatis dilewati bila APP_ENV=production.)
+- app/Actions/Admin/ (5): CreateSystemUser, SaveOrganizationEntity,
+  SaveReferenceMaster, SyncRolePermissions, ToggleReferenceMaster
+- app/Actions/Delegation/ (1): CreateDelegation
+- app/Actions/Document/ (3): StorePrivateDocumentVersion, UploadFinalReply,
+  UploadReplyStage
+- app/Actions/Letter/ (8): CompleteLetter, CorrectLetterMetadata,
+  RegisterFacultyArchive, ReopenLetter, ReturnLetter, SubmitProgramLetter,
+  TakeoverPendingLetter, TransferLetter
+- app/Actions/Notification/ (1): RetryFailedWhatsappOutbox
+- app/Actions/Numbering/ (2): AllocateOfficialNumber, CancelNumberAllocation
+- app/Actions/Tracking/ (1): RotateTrackingToken
+- app/Http/Controllers/ (10): ReferenceMasterController,
+  SystemAdminController, AuthController, DocumentDownloadController,
+  DocumentUploadController, LetterWorkflowController, TransferController,
+  OutgoingLetterController, PublicTrackingController, ReportController
+- app/Queries/ (4): DashboardSummaryQuery, LetterInboxQuery,
+  MonthlyRecapQuery, RecommendPpidQuery
 
-- admin_demo   | super_admin      | FT         | Tanpa letter.sign (U01)
-- ppid_ft      | ppid             | FT         | Pegang surat demo #2
-- dekan_ft     | dean             | FT         | letter.sign, pegang #1
-- wd1_ft       | vice_dean        | FT         | reply.initial, uji tembusan
-- konseptor_ft | drafter          | FT         | reply.draft
-- kasubag_ft   | verifier         | FT         | reply.initial
-- operator_ti  | operator         | TI (FT)    | letter.transfer
-- kaprodi_ti   | head_of_program  | TI (FT)    | reply.draft, letter.transfer
-- ppid_fe      | ppid             | FE         | Uji isolasi lintas fak (403)
+========================================================================
+5. AKUN DEMO LOKAL (DemoLocalSeeder, password: password123)
+========================================================================
+(Otomatis dilewati bila APP_ENV=production. Detail lengkap:
+AKUN_DAN_AKSES_DEMO.txt)
+- admin_demo   | super_admin      | FT      | Menu Administrasi, tanpa letter.sign
+- ppid_ft      | ppid             | FT      | Registrasi/QR/surat demo #2
+- dekan_ft     | dean             | FT      | letter.sign, pegang surat #1
+- wd1_ft       | vice_dean        | FT      | reply.initial, uji tembusan
+- konseptor_ft | drafter          | FT      | reply.draft
+- kasubag_ft   | verifier         | FT      | reply.initial
+- operator_ti  | operator         | TI (FT) | letter.transfer
+- kaprodi_ti   | head_of_program  | TI (FT) | reply.draft, letter.transfer
+- ppid_fe      | ppid             | FE      | Uji isolasi lintas fakultas (403)
 
 ========================================================================
-5. BUKTI VERIFIKASI TERAKHIR
+6. BUKTI VERIFIKASI TERAKHIR
 ========================================================================
-- Suite penuh PHPUnit (pada T32, sebelum tambahan UI demo & root /):
-  php artisan test -> 73 passed (661 assertions) in 70.63s
+- Suite penuh PHPUnit (pasca refactor modal & controller tipis Admin):
+  php artisan test -> 78 passed (769 assertions) in 106.74s
   (database: esurat_unsri_testing, MySQL 8.0.30).
-- Test tambahan setelah T32:
-  - DocumentUploadPageTest -> 1 passed (16 assertions)
-  - ExampleTest + PublicTrackingTest -> 3 passed (24 assertions)
-- Code style:
-  php vendor/bin/pint --test -> {"tool":"pint","result":"passed"}
-- Build produksi Vite (pasca perubahan /):
-  - app-BdPDnlNX.css : 68.37 kB raw | 13.74 kB gzip (budget <= 45 KiB)
-  - app-B9IIbDAe.js  : 64.62 kB raw | 23.90 kB gzip (budget <= 90 KiB)
-  - Built in 2.17s
-- EXPLAIN Plans (esurat_unsri, T31):
-  - perpindahan_surat (open holder):
-    type=ref, key=idx_perpindahan_penerima_terbuka, Backward index scan
-  - registrasi_fakultas (fakultas+tanggal):
-    type=range, key=idx_registrasi_fak_waktu, Backward index scan
-  - surat_keluar (fakultas+jenis+tanggal):
-    type=ref, key=idx_surat_keluar_fakultas_jenis, Backward index scan
-- Uji N+1 (QueryScalingTest, 25 vs 100 baris pada 120 data sintetis):
-  - /tugas-saya, /surat-masuk, /laporan/rekap-bulanan: jumlah query konstan.
-  - /dashboard: warm cache < cold cache.
-- Gladi backup & restore (T32):
-  - mysqldump --single-transaction -u root esurat_unsri -> 67,245 B
-  - Restore ke esurat_unsri_testing -> cocok 38 / 38 tabel.
-- Knowledge graph:
-  - graphify update . -> 1646 nodes, 2667 edges, 222 communities.
+- Tes terarah pasca perubahan terakhir:
+  - AdminMasterDataUiTest (edit/toggle master, unit, jabatan, pegawai,
+    sync peran_izin, 403) -> 2 passed (76 assertions) in 23.37s
+  - AuthenticationTest + PrivateUploadTest + ReportsAndExportTest
+    (fix anti-cache & bfcache logout) -> 9 passed (88 assertions) in 28.18s
+- Code style: php vendor/bin/pint --test -> passed
+- Build produksi Vite:
+  - app-BHQXNNOm.css        : 69.95 kB raw | 14.13 kB gzip (budget <= 45 KiB)
+  - app-BtuHAqKu.js         : 65.92 kB raw | 24.54 kB gzip (budget <= 90 KiB)
+  - qr-scanner-DXobtNRa.js  :  2.83 kB raw |  1.44 kB gzip (lazy)
+  - jsQR-BnGm8Ll0.js        :130.78 kB raw | 47.46 kB gzip (lazy)
+- Knowledge graph (graphify update .):
+  265/265 file | 1854 nodes, 3118 edges, 238 communities.
+- Gladi backup/restore (T32): mysqldump 67,245 B -> restore cocok 38/38 tabel.
 
 ========================================================================
-6. BATASAN & HAL BELUM TERVERIFIKASI (PRIORITAS AUDIT AI REVIEWER)
+7. CELAH TERSISA & HAL BELUM TERVERIFIKASI
 ========================================================================
-1. Runtime target: lokal memakai PHP 8.3.6 & MySQL 8.0.30; wajib diuji
-   ulang di CI/staging PHP 8.4 & MySQL 8.4 LTS.
-2. Integrasi eksternal masih stub aman: pemindaian antivirus
-   (status_pindai baru metadata) & gateway WhatsApp produksi
+Fitur UI kecil yang belum dibuat (semua sejalan dengan Spec bila diinginkan):
+1. Upload berkas final (file_out) privat pada form/detail Surat Keluar.
+2. Aturan lama PPID menyembunyikan 19 checkbox disposisi di drawer Kirim.
+3. Matriks rekap 12 bulan (masuk & keluar per jenis) di /dashboard.
+4. 2 kartu ringkasan Pengguna Aktif / Nonaktif di tab Pengguna.
+5. Tombol Kirim & kolom tambahan di /surat-masuk, serta opsi modal untuk
+   + Registrasi Surat.
+
+Keputusan sengaja berbeda / belum terverifikasi:
+6. 6 jenis register Surat Keluar tetap view-only menunggu konfirmasi SOP
+   (surat_keterangan, surat_biasa_rektorat, surat_biasa_internal,
+   surat_biasa_eksternal, surat_undangan, legalisir_ijazah).
+7. Runtime target PHP 8.4 & MySQL 8.4 LTS belum diuji di CI/staging
+   (lokal memakai PHP 8.3.6 & MySQL 8.0.30).
+8. Antivirus file upload & WhatsApp gateway produksi masih stub aman
    (FakeWhatsappProvider).
-3. SOP 6 jenis register surat keluar lama masih view-only menunggu kebijakan:
-   surat_keterangan, surat_biasa_rektorat, surat_biasa_internal,
-   surat_biasa_eksternal, surat_undangan, legalisir_ijazah.
-4. Load test skala penuh (100.000 surat / 500.000 perpindahan / 50 sesi
-   konkuren / p50-p95-p99 / tampilan 500 baris / Core Web Vitals) belum
-   dijalankan di infrastruktur staging/produksi.
-5. Impor data lama asli: esurat:import-legacy baru diuji dengan snapshot
-   JSON sintetis (U15), belum dengan dump DB legacy asli.
-6. Uji visual manual di browser: halaman baru (/dashboard, /surat-keluar,
-   /laporan/*, /surat/{id}/dokumen, /) belum diaudit manual pada ukuran
-   360 / 768 / 1440 px dan zoom 200%.
-7. Stress-test konkuren multi-proses OS penuh: balapan 2 koneksi terpisah
-   sudah diuji di T10; stress-test paralel multi-proses untuk
-   T11/T12/T20/T23 masih disarankan pada staging.
-8. Pemindai kamera QR: / saat ini memakai input Token QR & tautan langsung
-   /lacak/{token} (tanpa library kamera WebRTC).
-9. Suite penuh 74 test belum diulang dalam satu eksekusi setelah perubahan
-   UI demo DocumentUploadController dan pengalihan root / ke pelacakan
-   (hanya DocumentUploadPageTest, ExampleTest, dan PublicTrackingTest yang
-   dijalankan setelah perubahan terakhir).
-10. Area UI yang masih backend-only (Action/Service sudah selesai & teruji,
-    namun belum semua punya form/tombol web): Registrasi Arsip baru,
-    Selesaikan surat (CompleteLetter), Buka Kembali (ReopenLetter),
-    Rotasi Token QR (RotateTrackingToken), dan Retry Antrean Gagal WA
-    Super Admin (RetryFailedWhatsappOutbox).
-11. Saran fokus review untuk AI reviewer lain:
-    - Otorisasi & CSRF di setiap endpoint web baru (terutama
-      DocumentUploadController, DocumentDownloadController, ReportController).
-    - Edge case DocumentUploadController saat surat belum terdaftar atau
-      butuh_balasan = true.
-    - Kelengkapan integrasi UI terhadap Action yang sudah tersedia.
-    - Kecocokan config .env produksi (APP_DEBUG=false,
-      SESSION_SECURE_COOKIE=true, FILESYSTEM_DISK=local di luar public_html).
+9. Impor data lama asli (dump DB legacy) & load test skala penuh
+   (100rb surat / 500rb perpindahan / Core Web Vitals) belum dijalankan.
+10. Uji manual penuh di browser asli (kamera QR di HP/HTTPS, modal di
+    mobile 360px/zoom 200%, tombol Back pasca Ctrl+F5) belum dilakukan.
+11. Full suite PHPUnit belum dijalankan ulang 1x sekaligus setelah
+    tambahan edit/toggle Admin dan perbaikan bfcache logout.

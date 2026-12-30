@@ -11,7 +11,6 @@
                 >
             </span>
             <h1 class="text-xl font-semibold tracking-tight text-ink">Masuk ke E-Surat UNSRI</h1>
-            <p class="mt-1 text-sm text-ink-muted">Gunakan username dan kata sandi akun pegawai Anda.</p>
         </div>
 
         @if ($errors->any())

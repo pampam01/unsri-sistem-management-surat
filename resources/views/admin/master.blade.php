@@ -7,14 +7,8 @@
 
 <x-layout.app :title="'Data Master - '.$meta['label']">
     <div class="space-y-6">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-semibold tracking-tight text-ink">Data Master: {{ $meta['label'] }}</h1>
-                <p class="mt-1 text-sm text-ink-muted">Khusus Super Administrator. Penonaktifan tidak menghapus data historis.</p>
-            </div>
-            <x-button type="button" variant="primary" data-open-modal="modal-master-create">
-                + Tambah {{ $meta['label'] }}
-            </x-button>
+        <div>
+            <h1 class="text-2xl font-semibold tracking-tight text-ink">Data Master: {{ $meta['label'] }}</h1>
         </div>
 
         @if (session('status'))
@@ -47,24 +41,27 @@
             @endforeach
         </nav>
 
+        <div class="flex flex-wrap gap-2">
+            <x-button type="button" variant="primary" data-open-modal="modal-master-create">
+                + Tambah {{ $meta['label'] }}
+            </x-button>
+        </div>
+
         <div class="surface-card overflow-x-auto rounded-2xl">
             <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                 <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
                     <tr>
+                        <th class="px-4 py-3">Aksi</th>
                         <th class="px-4 py-3">Kode</th>
                         <th class="px-4 py-3">Nama</th>
                         <th class="px-4 py-3">Status</th>
-                        <th class="px-4 py-3 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border/60 bg-panel">
                     @forelse ($items as $item)
                         <tr>
-                            <td class="px-4 py-3 font-medium text-ink">{{ $item->kode }}</td>
-                            <td class="px-4 py-3 text-ink">{{ $item->nama }}</td>
-                            <td class="px-4 py-3 text-ink-muted">{{ $item->aktif ? 'Aktif' : 'Nonaktif' }}</td>
-                            <td class="px-4 py-3 text-right">
-                                <div class="inline-flex flex-wrap justify-end gap-2">
+                            <td class="px-4 py-3">
+                                <div class="inline-flex flex-wrap gap-2">
                                     <x-button type="button" variant="secondary" :data-open-modal="'modal-master-edit-'.$item->id">Edit</x-button>
                                     <form method="POST" action="{{ route('admin.master.toggle', ['jenis' => $jenis, 'id' => $item->id]) }}">
                                         @csrf
@@ -72,6 +69,9 @@
                                     </form>
                                 </div>
                             </td>
+                            <td class="px-4 py-3 font-medium text-ink">{{ $item->kode }}</td>
+                            <td class="px-4 py-3 text-ink">{{ $item->nama }}</td>
+                            <td class="px-4 py-3 text-ink-muted">{{ $item->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                         </tr>
                     @empty
                         <tr>
