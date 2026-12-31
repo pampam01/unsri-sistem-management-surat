@@ -11,6 +11,8 @@ use App\Http\Controllers\OutgoingLetterController;
 use App\Http\Controllers\PublicTrackingController;
 use App\Http\Controllers\ReportController;
 use App\Models\DispositionInstruction;
+use App\Models\LetterClassification;
+use App\Models\LetterProperty;
 use App\Models\LetterStatus;
 use App\Models\OutboxMessage;
 use App\Models\Position;
@@ -112,19 +114,29 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
             : $unit;
 
         $items = $fakultas !== null
-            ? $query->suratMasuk($user, $fakultas, $request->only(['q', 'status_kode', 'dari_tanggal', 'sampai_tanggal', 'limit']))
+            ? $query->suratMasuk($user, $fakultas, $request->only(['q', 'status_kode', 'posisi_jabatan_id', 'dari_tanggal', 'sampai_tanggal', 'limit']))
             : collect();
 
+        $facultyUnitIds = $fakultas !== null
+            ? Unit::query()->where('id', $fakultas->id)->orWhere(fn ($q) => $q->where('jenis', Unit::JENIS_PRODI)->where('induk_id', $fakultas->id))->pluck('id')->all()
+            : [];
+
         $positions = Position::query()->with('unit:id,kode')->where('aktif', true)->orderBy('nama')->get(['id', 'unit_id', 'nama']);
+        $facultyPositions = $positions->whereIn('unit_id', $facultyUnitIds)->values();
         $instructions = DispositionInstruction::query()->aktif()->orderBy('urutan')->get(['id', 'nama']);
         $statuses = LetterStatus::query()->aktif()->orderBy('urutan')->get(['id', 'kode', 'nama']);
+        $properties = LetterProperty::query()->aktif()->orderBy('urutan')->get(['id', 'kode', 'nama']);
+        $classifications = LetterClassification::query()->aktif()->orderBy('nama')->get(['id', 'kode', 'nama']);
 
         return view('letters.incoming', [
             'items' => $items,
             'positions' => $positions,
+            'facultyPositions' => $facultyPositions,
             'instructions' => $instructions,
             'statuses' => $statuses,
             'sendStatuses' => $statuses->where('bisa_dipilih_kirim', true)->values(),
+            'properties' => $properties,
+            'classifications' => $classifications,
             'activePositionId' => $position?->id,
             'canDraft' => $position !== null && $user->punyaIzinAktif('reply.draft', $position),
             'canInitial' => $position !== null && $user->punyaIzinAktif('reply.initial', $position),

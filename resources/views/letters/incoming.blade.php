@@ -1,3 +1,24 @@
+@php
+    /** @var \Illuminate\Pagination\LengthAwarePaginator $items */
+    /** @var \Illuminate\Support\ViewErrorBag $errors */
+    /** @var \Illuminate\Support\Collection<int, \App\Models\Position> $positions */
+    /** @var \Illuminate\Support\Collection<int, \App\Models\Position> $facultyPositions */
+    /** @var \Illuminate\Support\Collection<int, \App\Models\DispositionInstruction> $instructions */
+    /** @var \Illuminate\Support\Collection<int, \App\Models\LetterStatus> $statuses */
+    /** @var \Illuminate\Support\Collection<int, \App\Models\LetterStatus> $sendStatuses */
+    /** @var \Illuminate\Support\Collection<int, \App\Models\LetterProperty> $properties */
+    /** @var \Illuminate\Support\Collection<int, \App\Models\LetterClassification> $classifications */
+    /** @var int|null $activePositionId */
+    /** @var bool $canDraft */
+    /** @var bool $canInitial */
+    /** @var bool $canSign */
+    $activePositionId = $activePositionId ?? null;
+    $isPpidUser = auth()->user()?->jabatanAktif?->jenis_jabatan === 'ppid';
+    $canDraft = (bool) ($canDraft ?? false);
+    $canInitial = (bool) ($canInitial ?? false);
+    $canSign = (bool) ($canSign ?? false);
+@endphp
+
 <x-layout.app title="Surat Masuk">
     <div class="space-y-5">
         <h1 class="text-2xl font-semibold tracking-tight text-ink">Surat Masuk</h1>
@@ -15,14 +36,14 @@
         @endif
 
         <div class="flex flex-wrap items-center gap-2">
-            @if (auth()->user()?->jabatanAktif?->jenis_jabatan === 'ppid')
-                <a href="{{ route('letters.create') }}" class="btn-gold inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-ink no-underline">
+            @if ($isPpidUser)
+                <x-button type="button" variant="primary" data-open-modal="modal-incoming-create">
                     + Data
-                </a>
+                </x-button>
             @endif
-            <a href="{{ route('reports.recap') }}" class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-medium text-ink no-underline">
+            <x-button type="button" variant="secondary" data-open-modal="modal-incoming-print">
                 Cetak
-            </a>
+            </x-button>
             <x-button type="button" variant="secondary" data-open-modal="modal-incoming-settings">
                 Pengaturan
             </x-button>
@@ -32,6 +53,7 @@
             <input type="hidden" name="dari_tanggal" value="{{ request('dari_tanggal') }}">
             <input type="hidden" name="sampai_tanggal" value="{{ request('sampai_tanggal') }}">
             <input type="hidden" name="status_kode" value="{{ request('status_kode') }}">
+            <input type="hidden" name="posisi_jabatan_id" value="{{ request('posisi_jabatan_id') }}">
             <div class="flex items-center gap-2">
                 <label for="limit_inline" class="text-xs font-medium text-ink-muted">Baris</label>
                 <select id="limit_inline" name="limit" onchange="this.form.submit()" class="field-control min-h-10 rounded-xl px-3 py-1.5 text-sm text-ink">
@@ -75,7 +97,10 @@
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @foreach ($items as $reg)
                             @php
+                                /** @var \App\Models\FacultyRegistration $reg */
+                                /** @var \App\Models\Letter|null $surat */
                                 $surat = $reg->surat;
+                                /** @var \App\Models\LetterTransfer|null $openTransfer */
                                 $openTransfer = $surat?->perpindahan?->firstWhere('keluar_pada', null);
                                 $canSend = $openTransfer !== null
                                     && $surat?->selesai_pada === null
@@ -139,6 +164,15 @@
                 </select>
             </div>
             <div>
+                <label for="set_posisi" class="block text-xs font-semibold text-ink-muted">Posisi Surat</label>
+                <select id="set_posisi" name="posisi_jabatan_id" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                    <option value="">Semua posisi</option>
+                    @foreach ($facultyPositions ?? [] as $pos)
+                        <option value="{{ $pos->id }}" @selected((string) request('posisi_jabatan_id') === (string) $pos->id)>{{ $pos->nama }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
                 <label for="set_limit" class="block text-xs font-semibold text-ink-muted">Jumlah Baris</label>
                 <select id="set_limit" name="limit" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
                     @foreach ([25, 50, 75, 100, 500] as $opt)
@@ -153,10 +187,102 @@
         </form>
     </x-modal>
 
+    <x-modal id="modal-incoming-print" title="Cetak Rekapitulasi Surat" size="max-w-md">
+        <form method="GET" action="{{ route('reports.recap') }}" class="space-y-4">
+            <div>
+                <label for="print_bulan" class="block text-xs font-semibold text-ink-muted">Periode Bulan (WIB)</label>
+                <input id="print_bulan" name="bulan" type="month" value="{{ now('Asia/Jakarta')->format('Y-m') }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <x-button type="button" variant="secondary" data-close-modal="modal-incoming-print">Batal</x-button>
+                <x-button type="submit" variant="primary">Cetak</x-button>
+            </div>
+        </form>
+    </x-modal>
+
+    @if ($isPpidUser)
+        <x-modal id="modal-incoming-create" title="Tambah Surat Masuk" :open="$errors->any() && old('_modal') === 'modal-incoming-create'" size="max-w-3xl">
+            <form method="POST" action="{{ route('letters.store') }}" enctype="multipart/form-data" class="space-y-4">
+                @csrf
+                <input type="hidden" name="_modal" value="modal-incoming-create">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="in_kategori" class="block text-xs font-semibold text-ink-muted">Kategori Pengirim</label>
+                        <select id="in_kategori" name="kategori_pengirim" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+                            <option value="eksternal">Eksternal</option>
+                            <option value="internal_fakultas">Internal Fakultas</option>
+                            <option value="internal_prodi">Internal Prodi</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="in_pengirim" class="block text-xs font-semibold text-ink-muted">Nama Pengirim</label>
+                        <input id="in_pengirim" name="nama_pengirim" type="text" value="{{ old('nama_pengirim') }}" maxlength="150" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+                    </div>
+                    <div>
+                        <label for="in_instansi" class="block text-xs font-semibold text-ink-muted">Instansi Pengirim (opsional)</label>
+                        <input id="in_instansi" name="instansi_pengirim" type="text" value="{{ old('instansi_pengirim') }}" maxlength="150" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                    </div>
+                    <div>
+                        <label for="in_nomor" class="block text-xs font-semibold text-ink-muted">Nomor Surat (opsional)</label>
+                        <input id="in_nomor" name="nomor_asal" type="text" value="{{ old('nomor_asal') }}" maxlength="100" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                    </div>
+                    <div>
+                        <label for="in_tanggal" class="block text-xs font-semibold text-ink-muted">Tanggal di Atas Surat</label>
+                        <input id="in_tanggal" name="tanggal_surat" type="date" value="{{ old('tanggal_surat') }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                    </div>
+                    <div>
+                        <label for="in_sifat" class="block text-xs font-semibold text-ink-muted">Sifat Surat</label>
+                        <select id="in_sifat" name="sifat_id" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+                            @foreach ($properties ?? [] as $prop)
+                                <option value="{{ $prop->id }}">{{ $prop->nama }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="in_klasifikasi" class="block text-xs font-semibold text-ink-muted">Klasifikasi (opsional)</label>
+                        <select id="in_klasifikasi" name="klasifikasi_id" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                            <option value="">Pilih klasifikasi</option>
+                            @foreach ($classifications ?? [] as $cls)
+                                <option value="{{ $cls->id }}">{{ $cls->kode }} - {{ $cls->nama }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="in_tujuan" class="block text-xs font-semibold text-ink-muted">Tujuan Surat</label>
+                        <select id="in_tujuan" name="tujuan_jabatan_id" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+                            @foreach ($facultyPositions ?? [] as $pos)
+                                <option value="{{ $pos->id }}" @selected((int) $activePositionId === (int) $pos->id)>{{ $pos->nama }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label for="in_perihal" class="block text-xs font-semibold text-ink-muted">Perihal</label>
+                    <input id="in_perihal" name="perihal" type="text" value="{{ old('perihal') }}" maxlength="255" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+                </div>
+                <div>
+                    <label for="in_lampiran" class="block text-xs font-semibold text-ink-muted">Unggah Surat (opsional)</label>
+                    <input id="in_lampiran" name="lampiran" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-2.5 py-1.5 text-sm text-ink file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-active-surface file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink">
+                </div>
+                <label class="inline-flex min-h-10 items-center gap-2.5 text-sm text-ink">
+                    <input type="checkbox" name="butuh_balasan" value="1" class="h-4 w-4">
+                    <span>Surat memerlukan balasan resmi</span>
+                </label>
+                <div class="flex justify-end gap-2 pt-2">
+                    <x-button type="button" variant="secondary" data-close-modal="modal-incoming-create">Batal</x-button>
+                    <x-button type="submit" variant="primary">Simpan</x-button>
+                </div>
+            </form>
+        </x-modal>
+    @endif
+
     @foreach ($items as $reg)
         @php
+            /** @var \App\Models\FacultyRegistration $reg */
+            /** @var \App\Models\Letter|null $surat */
             $surat = $reg->surat;
             $riwayat = $surat?->perpindahan ?? collect();
+            /** @var \App\Models\LetterTransfer|null $openTransfer */
             $openTransfer = $riwayat->firstWhere('keluar_pada', null);
             $canSend = $openTransfer !== null
                 && $surat?->selesai_pada === null

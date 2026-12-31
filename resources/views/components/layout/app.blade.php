@@ -236,19 +236,6 @@
                         </ul>
                     @endif
                 </nav>
-
-                <div class="shrink-0 border-t border-border/70 p-4">
-                    <div class="mb-3 rounded-xl bg-canvas/80 px-3 py-2.5 ring-1 ring-ink/5">
-                        <p class="truncate text-sm font-semibold text-ink">{{ auth()->user()->name }}</p>
-                        @if (auth()->user()->jabatanAktif)
-                            <p class="truncate text-xs text-ink-muted">{{ auth()->user()->jabatanAktif->nama }}</p>
-                        @endif
-                    </div>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <x-button type="submit" variant="secondary" class="w-full">Keluar</x-button>
-                    </form>
-                </div>
             </aside>
 
             <div class="flex min-h-dvh min-w-0 flex-1 flex-col">
@@ -266,9 +253,29 @@
                         </button>
                         <span class="truncate text-sm font-semibold tracking-tight text-ink">{{ $title }}</span>
                     </div>
-                    <span class="hidden rounded-full border border-border/80 bg-panel/80 px-3 py-1 text-xs font-medium text-ink-muted sm:inline">
-                        Asia/Jakarta (WIB)
-                    </span>
+                    <div class="flex shrink-0 items-center gap-3">
+                        <span class="hidden rounded-full border border-border/80 bg-panel/80 px-3 py-1 text-xs font-medium text-ink-muted sm:inline">
+                            Asia/Jakarta (WIB)
+                        </span>
+                        <details class="relative">
+                            <summary class="btn-secondary inline-flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl px-3 text-sm font-medium text-ink">
+                                <span class="max-w-36 truncate">{{ auth()->user()->name }}</span>
+                                <span class="text-xs text-ink-muted">&#9662;</span>
+                            </summary>
+                            <div class="surface-card absolute right-0 z-30 mt-2 w-56 rounded-2xl bg-panel p-3">
+                                <div class="border-b border-border/70 pb-2.5">
+                                    <p class="truncate text-sm font-semibold text-ink">{{ auth()->user()->name }}</p>
+                                    @if (auth()->user()->jabatanAktif)
+                                        <p class="truncate text-xs text-ink-muted">{{ auth()->user()->jabatanAktif->nama }}</p>
+                                    @endif
+                                </div>
+                                <form method="POST" action="{{ route('logout') }}" class="mt-2.5">
+                                    @csrf
+                                    <x-button type="submit" variant="secondary" class="w-full">Keluar</x-button>
+                                </form>
+                            </div>
+                        </details>
+                    </div>
                 </header>
 
                 <main id="main-content" class="w-full flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">

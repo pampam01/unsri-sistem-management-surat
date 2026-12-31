@@ -29,17 +29,34 @@ class OutgoingLetterController extends Controller
 
         [, $fakultas] = $this->resolveAuthorizedFaculty($request);
 
-        $items = OutgoingLetter::query()
+        $limit = (int) $request->query('limit', 25);
+        if (! in_array($limit, [10, 25, 50, 100], true)) {
+            $limit = 25;
+        }
+        $q = trim((string) $request->query('q', ''));
+
+        $itemsQuery = OutgoingLetter::query()
             ->with([
                 'pengambilNomor:id,nama_lengkap',
                 'pembuatNaskah:id,nama_lengkap',
                 'penandatangan:id,nama',
             ])
             ->where('fakultas_id', $fakultas->id)
-            ->where('jenis_register', $jenis)
+            ->where('jenis_register', $jenis);
+
+        if ($q !== '') {
+            $like = '%'.$q.'%';
+            $itemsQuery->where(function ($w) use ($like): void {
+                $w->where('nomor_surat', 'like', $like)
+                    ->orWhere('tentang', 'like', $like)
+                    ->orWhere('atas_permintaan', 'like', $like);
+            });
+        }
+
+        $items = $itemsQuery
             ->orderByDesc('tanggal_keluar')
             ->orderByDesc('id')
-            ->limit(100)
+            ->limit($limit)
             ->get();
 
         $unitIds = Unit::query()

@@ -39,6 +39,22 @@
             </x-button>
         </div>
 
+        <form method="GET" action="{{ route('outgoing.index', ['jenis' => $jenis]) }}" class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <label for="out_limit" class="text-xs font-medium text-ink-muted">Baris</label>
+                <select id="out_limit" name="limit" onchange="this.form.submit()" class="field-control min-h-10 rounded-xl px-3 py-1.5 text-sm text-ink">
+                    @foreach ([10, 25, 50, 100] as $opt)
+                        <option value="{{ $opt }}" @selected((int) request('limit', 25) === $opt)>{{ $opt }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="flex items-center gap-2">
+                <label for="out_q" class="sr-only">Cari nomor atau tentang</label>
+                <input id="out_q" name="q" type="search" value="{{ request('q') }}" placeholder="Cari surat..." class="field-control min-h-10 w-56 rounded-xl px-3.5 py-1.5 text-sm text-ink">
+                <x-button type="submit" variant="secondary">Cari</x-button>
+            </div>
+        </form>
+
         <div class="surface-card overflow-x-auto rounded-2xl">
             @if ($items->isEmpty())
                 <div class="px-6 py-12 text-center">

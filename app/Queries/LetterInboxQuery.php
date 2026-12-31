@@ -71,7 +71,7 @@ class LetterInboxQuery
      * Registered incoming letters scoped strictly to an authorized faculty unit.
      * Date filters are interpreted in Asia/Jakarta (WIB) and converted to UTC ranges.
      *
-     * @param  array{q?: string|null, status_kode?: string|null, dari_tanggal?: string|null, sampai_tanggal?: string|null, limit?: int|null}  $filters
+     * @param  array{q?: string|null, status_kode?: string|null, posisi_jabatan_id?: int|string|null, dari_tanggal?: string|null, sampai_tanggal?: string|null, limit?: int|null}  $filters
      */
     public function suratMasuk(User $user, Unit $fakultas, array $filters = []): LengthAwarePaginator
     {
@@ -113,6 +113,11 @@ class LetterInboxQuery
         $query->whereHas('surat', function (Builder $s) use ($filters): void {
             if (! empty($filters['status_kode'])) {
                 $s->whereHas('status', fn (Builder $st): Builder => $st->where('kode', $filters['status_kode']));
+            }
+
+            if (! empty($filters['posisi_jabatan_id'])) {
+                $posisiId = (int) $filters['posisi_jabatan_id'];
+                $s->whereHas('perpindahan', fn (Builder $t): Builder => $t->whereNull('keluar_pada')->where('penerima_jabatan_id', $posisiId));
             }
         });
 

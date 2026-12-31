@@ -1,0 +1,1 @@
+Upload file_out pada Surat Keluar mandiri sengaja ditahan karena kolom dokumen.surat_id di skema saat ini bersifat NOT NULL (FK ke surat), sehingga perlu migrasi terpisah apabila Anda ingin menyimpannya di tabel dokumen.
