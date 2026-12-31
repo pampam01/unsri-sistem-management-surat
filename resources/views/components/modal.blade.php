@@ -24,9 +24,9 @@
                 type="button"
                 data-close-modal="{{ $id }}"
                 aria-label="Tutup dialog"
-                class="btn-secondary inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl px-3 text-sm font-medium text-ink"
+                class="btn-secondary inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-lg leading-none font-medium text-ink"
             >
-                Tutup
+                &times;
             </button>
         </div>
         <div class="flex-1 overflow-y-auto px-5 py-5">

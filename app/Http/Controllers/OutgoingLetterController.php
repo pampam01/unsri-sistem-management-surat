@@ -33,6 +33,7 @@ class OutgoingLetterController extends Controller
         if (! in_array($limit, [10, 25, 50, 100], true)) {
             $limit = 25;
         }
+        $urut = $request->query('urut') === 'asc' ? 'asc' : 'desc';
         $q = trim((string) $request->query('q', ''));
 
         $itemsQuery = OutgoingLetter::query()
@@ -54,10 +55,10 @@ class OutgoingLetterController extends Controller
         }
 
         $items = $itemsQuery
-            ->orderByDesc('tanggal_keluar')
-            ->orderByDesc('id')
-            ->limit($limit)
-            ->get();
+            ->orderBy('tanggal_keluar', $urut)
+            ->orderBy('id', $urut)
+            ->paginate($limit)
+            ->withQueryString();
 
         $unitIds = Unit::query()
             ->where('id', $fakultas->id)

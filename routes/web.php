@@ -73,7 +73,7 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
         $user = $request->user();
         $position = $user->jabatan_aktif_id !== null ? Position::query()->find($user->jabatan_aktif_id) : null;
         $items = $position !== null
-            ? $query->tugasSaya($user, $position, $request->only(['q', 'status_kode', 'limit']))
+            ? $query->tugasSaya($user, $position, $request->only(['q', 'status_kode', 'limit', 'urut']))
             : collect();
 
         $positions = Position::query()->with('unit:id,kode')->where('aktif', true)->orderBy('nama')->get(['id', 'unit_id', 'nama']);
@@ -116,7 +116,7 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
             : $unit;
 
         $items = $fakultas !== null
-            ? $query->suratMasuk($user, $fakultas, $request->only(['q', 'status_kode', 'posisi_jabatan_id', 'dari_tanggal', 'sampai_tanggal', 'limit']))
+            ? $query->suratMasuk($user, $fakultas, $request->only(['q', 'status_kode', 'posisi_jabatan_id', 'dari_tanggal', 'sampai_tanggal', 'limit', 'urut']))
             : collect();
 
         $facultyUnitIds = $fakultas !== null

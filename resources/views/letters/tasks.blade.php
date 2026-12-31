@@ -21,13 +21,22 @@
         @endif
 
         <form method="GET" action="{{ route('letters.tasks') }}" class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-                <label for="limit" class="text-xs font-medium text-ink-muted">Baris</label>
-                <select id="limit" name="limit" onchange="this.form.submit()" class="field-control min-h-10 rounded-xl px-3 py-1.5 text-sm text-ink">
-                    @foreach ([25, 50, 75, 100, 500] as $opt)
-                        <option value="{{ $opt }}" @selected((int) request('limit', 25) === $opt)>{{ $opt }}</option>
-                    @endforeach
-                </select>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <label for="limit" class="text-xs font-medium text-ink-muted">Baris</label>
+                    <select id="limit" name="limit" onchange="this.form.submit()" class="field-control min-h-10 rounded-xl px-3 py-1.5 text-sm text-ink">
+                        @foreach ([25, 50, 75, 100, 500] as $opt)
+                            <option value="{{ $opt }}" @selected((int) request('limit', 25) === $opt)>{{ $opt }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="urut" class="text-xs font-medium text-ink-muted">Urutan</label>
+                    <select id="urut" name="urut" onchange="this.form.submit()" class="field-control min-h-10 rounded-xl px-3 py-1.5 text-sm text-ink">
+                        <option value="desc" @selected(request('urut', 'desc') === 'desc')>Terbaru</option>
+                        <option value="asc" @selected(request('urut') === 'asc')>Terlama</option>
+                    </select>
+                </div>
             </div>
             <div class="flex items-center gap-2">
                 <label for="q" class="sr-only">Cari perihal atau nomor asal</label>
@@ -78,7 +87,20 @@
                                         @endif
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 tabular-nums text-xs text-ink-muted">{{ $surat ? \App\Support\LetterTiming::formatDurasi(\App\Support\LetterTiming::umurGlobalDetik($surat)) : '-' }}</td>
+                                <td class="px-4 py-3 tabular-nums text-xs">
+                                    @if ($surat)
+                                        <div class="flex flex-col items-start gap-1">
+                                            <span class="inline-flex items-center rounded-md border border-focus/50 bg-active-surface px-2 py-0.5 font-semibold text-ink">
+                                                Global: {{ \App\Support\LetterTiming::formatDurasi(\App\Support\LetterTiming::umurGlobalDetik($surat)) }}
+                                            </span>
+                                            <span class="inline-flex items-center rounded-md border border-border bg-canvas px-2 py-0.5 text-ink-muted">
+                                                Posisi: {{ \App\Support\LetterTiming::formatDurasi(\App\Support\LetterTiming::durasiPenangananDetik($item)) }}
+                                            </span>
+                                        </div>
+                                    @else
+                                        <span class="text-ink-muted">-</span>
+                                    @endif
+                                </td>
                                 <td class="px-4 py-3 font-semibold tabular-nums text-ink">{{ $reg?->nomor_arsip ?? '-' }}</td>
                                 <td class="px-4 py-3 tabular-nums text-ink-muted">{{ \App\Support\LetterTiming::formatWib($item->diterima_pada) }}</td>
                                 <td class="px-4 py-3 text-ink">{{ $surat?->nama_pengirim ?? '-' }}</td>

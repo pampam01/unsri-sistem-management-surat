@@ -18,11 +18,12 @@ class LetterInboxQuery
     /**
      * Active tasks held by the given position (excludes CC copies).
      *
-     * @param  array{q?: string|null, status_kode?: string|null, limit?: int|null}  $filters
+     * @param  array{q?: string|null, status_kode?: string|null, limit?: int|null, urut?: string|null}  $filters
      */
     public function tugasSaya(User $user, Position $jabatan, array $filters = []): LengthAwarePaginator
     {
         $limit = $this->normalizeLimit($filters['limit'] ?? 25);
+        $urut = ($filters['urut'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
         if (! $user->penugasanAktif($jabatan)->exists()) {
             return LetterTransfer::query()->whereRaw('1 = 0')->paginate($limit);
@@ -61,8 +62,8 @@ class LetterInboxQuery
                     });
                 }
             })
-            ->orderByDesc('diterima_pada')
-            ->orderByDesc('id');
+            ->orderBy('diterima_pada', $urut)
+            ->orderBy('id', $urut);
 
         return $query->paginate($limit)->withQueryString();
     }
@@ -71,11 +72,12 @@ class LetterInboxQuery
      * Registered incoming letters scoped strictly to an authorized faculty unit.
      * Date filters are interpreted in Asia/Jakarta (WIB) and converted to UTC ranges.
      *
-     * @param  array{q?: string|null, status_kode?: string|null, posisi_jabatan_id?: int|string|null, dari_tanggal?: string|null, sampai_tanggal?: string|null, limit?: int|null}  $filters
+     * @param  array{q?: string|null, status_kode?: string|null, posisi_jabatan_id?: int|string|null, dari_tanggal?: string|null, sampai_tanggal?: string|null, limit?: int|null, urut?: string|null}  $filters
      */
     public function suratMasuk(User $user, Unit $fakultas, array $filters = []): LengthAwarePaginator
     {
         $limit = $this->normalizeLimit($filters['limit'] ?? 25);
+        $urut = ($filters['urut'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
         if (! $user->adalahSuperAdmin() && ! $user->bolehAksesUnit($fakultas)) {
             return FacultyRegistration::query()->whereRaw('1 = 0')->paginate($limit);
@@ -134,8 +136,8 @@ class LetterInboxQuery
         }
 
         return $query
-            ->orderByDesc('terdaftar_pada')
-            ->orderByDesc('id')
+            ->orderBy('terdaftar_pada', $urut)
+            ->orderBy('id', $urut)
             ->paginate($limit)
             ->withQueryString();
     }

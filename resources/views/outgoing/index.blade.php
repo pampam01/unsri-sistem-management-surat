@@ -2,7 +2,8 @@
     /** @var string $jenis */
     /** @var array<string, mixed> $registerConfig */
     /** @var array<string, array<string, mixed>> $allTypes */
-    /** @var \Illuminate\Support\Collection<int, \App\Models\OutgoingLetter> $items */
+    /** @var \Illuminate\Pagination\LengthAwarePaginator<int, \App\Models\OutgoingLetter> $items */
+    /** @var \Illuminate\Support\ViewErrorBag $errors */
     $label = (string) ($registerConfig['label'] ?? $jenis);
     $aksiPosisi = (string) ($registerConfig['aksi_posisi'] ?? 'end');
     $canTypeEdit = ! empty($registerConfig['can_edit_meta']);
@@ -40,13 +41,22 @@
         </div>
 
         <form method="GET" action="{{ route('outgoing.index', ['jenis' => $jenis]) }}" class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-                <label for="out_limit" class="text-xs font-medium text-ink-muted">Baris</label>
-                <select id="out_limit" name="limit" onchange="this.form.submit()" class="field-control min-h-10 rounded-xl px-3 py-1.5 text-sm text-ink">
-                    @foreach ([10, 25, 50, 100] as $opt)
-                        <option value="{{ $opt }}" @selected((int) request('limit', 25) === $opt)>{{ $opt }}</option>
-                    @endforeach
-                </select>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <label for="out_limit" class="text-xs font-medium text-ink-muted">Baris</label>
+                    <select id="out_limit" name="limit" onchange="this.form.submit()" class="field-control min-h-10 rounded-xl px-3 py-1.5 text-sm text-ink">
+                        @foreach ([10, 25, 50, 100] as $opt)
+                            <option value="{{ $opt }}" @selected((int) request('limit', 25) === $opt)>{{ $opt }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="out_urut" class="text-xs font-medium text-ink-muted">Urutan</label>
+                    <select id="out_urut" name="urut" onchange="this.form.submit()" class="field-control min-h-10 rounded-xl px-3 py-1.5 text-sm text-ink">
+                        <option value="desc" @selected(request('urut', 'desc') === 'desc')>Terbaru</option>
+                        <option value="asc" @selected(request('urut') === 'asc')>Terlama</option>
+                    </select>
+                </div>
             </div>
             <div class="flex items-center gap-2">
                 <label for="out_q" class="sr-only">Cari nomor atau tentang</label>
@@ -84,6 +94,7 @@
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @foreach ($items as $item)
                             @php
+                                /** @var \App\Models\OutgoingLetter $item */
                                 $rowCanCancel = $canTypeCancel && $item->dibatalkan_pada === null;
                                 $rowCanEdit = $canTypeEdit && $item->dibatalkan_pada === null;
                                 $actionsCell = function () use ($item, $rowCanCancel, $rowCanEdit): string {
@@ -132,6 +143,9 @@
                 </table>
             @endif
         </div>
+        @if ($items->isNotEmpty())
+            <div class="mt-4">{{ $items->links() }}</div>
+        @endif
     </div>
 
     <x-modal id="modal-outgoing-create" :title="'Tambah '.$label" :open="old('_modal') === 'modal-outgoing-create' || ($errors->any() && old('_modal') === null)" size="max-w-2xl">
@@ -198,7 +212,11 @@
         </form>
     </x-modal>
 
-    @foreach ($items as $item)
+    @foreach ($items as $row)
+        @php
+            /** @var \App\Models\OutgoingLetter $item */
+            $item = $row;
+        @endphp
         @if ($canTypeEdit && $item->dibatalkan_pada === null)
             @php $editId = 'modal-out-edit-'.$item->id; @endphp
             <x-modal :id="$editId" :title="'Edit '.$item->nomor_surat" :open="old('_modal') === $editId">

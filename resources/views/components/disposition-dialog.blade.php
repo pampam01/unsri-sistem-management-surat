@@ -56,9 +56,9 @@
                 type="button"
                 data-close-dialog="{{ $dialogId }}"
                 aria-label="Tutup dialog disposisi"
-                class="btn-secondary inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl px-3 text-sm font-medium text-ink"
+                class="btn-secondary inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-lg leading-none font-medium text-ink"
             >
-                Tutup
+                &times;
             </button>
         </div>
 

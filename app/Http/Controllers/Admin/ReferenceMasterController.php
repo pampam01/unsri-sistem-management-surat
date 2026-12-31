@@ -23,12 +23,27 @@ class ReferenceMasterController extends Controller
         }
 
         $modelClass = SaveReferenceMaster::REGISTRY[$jenis]['model'];
+        $limit = (int) $request->query('limit', 25);
+        if (! in_array($limit, [10, 25, 50, 100], true)) {
+            $limit = 25;
+        }
+        $urut = $request->query('urut') === 'asc' ? 'asc' : 'desc';
+        $q = trim((string) $request->query('q', ''));
+
+        $itemsQuery = $modelClass::query();
+        if ($q !== '') {
+            $like = '%'.$q.'%';
+            $itemsQuery->where(function ($w) use ($like): void {
+                $w->where('kode', 'like', $like)
+                    ->orWhere('nama', 'like', $like);
+            });
+        }
 
         return view('admin.master', [
             'jenis' => $jenis,
             'masters' => SaveReferenceMaster::REGISTRY,
             'meta' => SaveReferenceMaster::REGISTRY[$jenis],
-            'items' => $modelClass::query()->orderBy('id')->get(),
+            'items' => $itemsQuery->orderBy('id', $urut)->paginate($limit)->withQueryString(),
         ]);
     }
 

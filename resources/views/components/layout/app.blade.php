@@ -419,8 +419,44 @@
             });
 
             document.addEventListener('keydown', function (e) {
-                if (e.key !== 'Escape') return;
-                document.querySelectorAll('.app-modal.flex').forEach(closeModal);
+                if (e.key === 'Escape') {
+                    document.querySelectorAll('.app-modal.flex').forEach(closeModal);
+                    return;
+                }
+
+                if (e.key !== 'Tab') return;
+                const openDialogs = document.querySelectorAll('.app-modal.flex, .disposition-dialog.flex');
+                if (!openDialogs.length) return;
+                const activeDialog = openDialogs[openDialogs.length - 1];
+                const focusables = Array.from(activeDialog.querySelectorAll('a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+                    .filter(function (el) { return el.offsetParent !== null; });
+                if (!focusables.length) return;
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            });
+
+            // Prevent accidental double submissions on POST forms.
+            document.addEventListener('submit', function (e) {
+                const form = e.target;
+                if (!form || String(form.method || '').toLowerCase() !== 'post') return;
+                if (form.dataset.submitting === '1') {
+                    e.preventDefault();
+                    return;
+                }
+                form.dataset.submitting = '1';
+                setTimeout(function () {
+                    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
+                        btn.disabled = true;
+                        btn.classList.add('opacity-60', 'cursor-not-allowed');
+                    });
+                }, 0);
             });
         })();
     </script>

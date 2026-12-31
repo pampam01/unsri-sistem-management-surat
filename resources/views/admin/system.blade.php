@@ -80,10 +80,7 @@
                                 <td class="px-4 py-3 text-ink-muted">{{ $u->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                                 <td class="px-4 py-3 text-right">
                                     <div class="inline-flex flex-wrap justify-end gap-2">
-                                        <form method="POST" action="{{ route('admin.units.toggle', ['unit' => $u->id]) }}">
-                                            @csrf
-                                            <x-button type="submit" variant="secondary">{{ $u->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
-                                        </form>
+                                        <x-button type="button" variant="secondary" :data-open-modal="'modal-unit-toggle-'.$u->id">{{ $u->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
                                         <x-button type="button" variant="secondary" :data-open-modal="'modal-unit-edit-'.$u->id">Edit</x-button>
                                     </div>
                                 </td>
@@ -166,6 +163,13 @@
                         </div>
                     </form>
                 </x-modal>
+                <x-confirm-modal
+                    :id="'modal-unit-toggle-'.$u->id"
+                    :title="($u->aktif ? 'Nonaktifkan Unit ' : 'Aktifkan Unit ').$u->kode"
+                    :message="($u->aktif ? 'Nonaktifkan ' : 'Aktifkan ').$u->nama.'? Data riwayat lama tetap tersimpan.'"
+                    :action="route('admin.units.toggle', ['unit' => $u->id])"
+                    :confirm-label="$u->aktif ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan'"
+                />
             @endforeach
         @elseif ($tab === 'jabatan')
             <div class="surface-card overflow-x-auto rounded-2xl">
@@ -183,10 +187,7 @@
                                 <td class="px-4 py-3 text-ink-muted">{{ $p->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                                 <td class="px-4 py-3 text-right">
                                     <div class="inline-flex flex-wrap justify-end gap-2">
-                                        <form method="POST" action="{{ route('admin.positions.toggle', ['position' => $p->id]) }}">
-                                            @csrf
-                                            <x-button type="submit" variant="secondary">{{ $p->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
-                                        </form>
+                                        <x-button type="button" variant="secondary" :data-open-modal="'modal-pos-toggle-'.$p->id">{{ $p->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
                                         <x-button type="button" variant="secondary" :data-open-modal="'modal-pos-edit-'.$p->id">Edit</x-button>
                                     </div>
                                 </td>
@@ -259,6 +260,13 @@
                         </div>
                     </form>
                 </x-modal>
+                <x-confirm-modal
+                    :id="'modal-pos-toggle-'.$p->id"
+                    :title="($p->aktif ? 'Nonaktifkan Jabatan' : 'Aktifkan Jabatan')"
+                    :message="($p->aktif ? 'Nonaktifkan ' : 'Aktifkan ').$p->nama.'? Data riwayat lama tetap tersimpan.'"
+                    :action="route('admin.positions.toggle', ['position' => $p->id])"
+                    :confirm-label="$p->aktif ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan'"
+                />
             @endforeach
         @elseif ($tab === 'pegawai')
             <div class="surface-card overflow-x-auto rounded-2xl">
@@ -275,10 +283,7 @@
                                 <td class="px-4 py-3 text-ink-muted">{{ $emp->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                                 <td class="px-4 py-3 text-right">
                                     <div class="inline-flex flex-wrap justify-end gap-2">
-                                        <form method="POST" action="{{ route('admin.employees.toggle', ['employee' => $emp->id]) }}">
-                                            @csrf
-                                            <x-button type="submit" variant="secondary">{{ $emp->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
-                                        </form>
+                                        <x-button type="button" variant="secondary" :data-open-modal="'modal-emp-toggle-'.$emp->id">{{ $emp->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
                                         <x-button type="button" variant="secondary" :data-open-modal="'modal-emp-edit-'.$emp->id">Edit</x-button>
                                     </div>
                                 </td>
@@ -343,6 +348,13 @@
                         </div>
                     </form>
                 </x-modal>
+                <x-confirm-modal
+                    :id="'modal-emp-toggle-'.$emp->id"
+                    :title="($emp->aktif ? 'Nonaktifkan Pegawai' : 'Aktifkan Pegawai')"
+                    :message="($emp->aktif ? 'Nonaktifkan ' : 'Aktifkan ').$emp->nama_lengkap.'? Data riwayat lama tetap tersimpan.'"
+                    :action="route('admin.employees.toggle', ['employee' => $emp->id])"
+                    :confirm-label="$emp->aktif ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan'"
+                />
             @endforeach
         @elseif ($tab === 'users')
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -360,10 +372,7 @@
                                     <td class="px-4 py-3 text-ink-muted">{{ $usr->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                                     <td class="px-4 py-3 text-right">
                                         @if ((int) $usr->id !== (int) auth()->id())
-                                            <form method="POST" action="{{ route('admin.users.toggle', ['user' => $usr->id]) }}">
-                                                @csrf
-                                                <x-button type="submit" variant="secondary">{{ $usr->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
-                                            </form>
+                                            <x-button type="button" variant="secondary" :data-open-modal="'modal-usr-toggle-'.$usr->id">{{ $usr->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
                                         @endif
                                     </td>
                                 </tr>
@@ -382,6 +391,18 @@
                     </div>
                 </div>
             </div>
+
+            @foreach ($users as $usr)
+                @if ((int) $usr->id !== (int) auth()->id())
+                    <x-confirm-modal
+                        :id="'modal-usr-toggle-'.$usr->id"
+                        :title="($usr->aktif ? 'Nonaktifkan Akun ' : 'Aktifkan Akun ').$usr->username"
+                        :message="($usr->aktif ? 'Nonaktifkan akun ' : 'Aktifkan akun ').$usr->username.' ('.$usr->name.')? Akun nonaktif tidak dapat masuk ke sistem.'"
+                        :action="route('admin.users.toggle', ['user' => $usr->id])"
+                        :confirm-label="$usr->aktif ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan'"
+                    />
+                @endif
+            @endforeach
 
             <x-modal id="modal-sys-users" title="Buat Akun Pengguna" :open="$errors->any()" size="max-w-lg">
                 <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-4">
@@ -469,6 +490,7 @@
                                 </label>
                             @endforeach
                         </div>
+                        <p class="text-xs text-ink-muted">Perubahan hak akses langsung berlaku bagi seluruh pengguna dengan peran ini.</p>
                         <div class="flex justify-end gap-2 pt-2">
                             <x-button type="button" variant="secondary" :data-close-modal="$roleModalId">Batal</x-button>
                             <x-button type="submit" variant="primary">Simpan Izin</x-button>

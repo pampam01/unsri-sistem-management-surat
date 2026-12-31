@@ -2,7 +2,7 @@
     /** @var string $jenis */
     /** @var array<string, array{label: string, model: class-string}> $masters */
     /** @var array{label: string, model: class-string} $meta */
-    /** @var \Illuminate\Support\Collection<int, object> $items */
+    /** @var \Illuminate\Pagination\LengthAwarePaginator $items */
 @endphp
 
 <x-layout.app :title="'Data Master - '.$meta['label']">
@@ -47,6 +47,31 @@
             </x-button>
         </div>
 
+        <form method="GET" action="{{ route('admin.master', ['jenis' => $jenis]) }}" class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <label for="m_limit" class="text-xs font-medium text-ink-muted">Baris</label>
+                    <select id="m_limit" name="limit" onchange="this.form.submit()" class="field-control min-h-10 rounded-xl px-3 py-1.5 text-sm text-ink">
+                        @foreach ([10, 25, 50, 100] as $opt)
+                            <option value="{{ $opt }}" @selected((int) request('limit', 25) === $opt)>{{ $opt }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="m_urut" class="text-xs font-medium text-ink-muted">Urutan</label>
+                    <select id="m_urut" name="urut" onchange="this.form.submit()" class="field-control min-h-10 rounded-xl px-3 py-1.5 text-sm text-ink">
+                        <option value="desc" @selected(request('urut', 'desc') === 'desc')>Terbaru</option>
+                        <option value="asc" @selected(request('urut') === 'asc')>Terlama</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <label for="m_q" class="sr-only">Cari kode atau nama</label>
+                <input id="m_q" name="q" type="search" value="{{ request('q') }}" placeholder="Cari data..." class="field-control min-h-10 w-56 rounded-xl px-3.5 py-1.5 text-sm text-ink">
+                <x-button type="submit" variant="secondary">Cari</x-button>
+            </div>
+        </form>
+
         <div class="surface-card overflow-x-auto rounded-2xl">
             <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                 <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
@@ -65,10 +90,7 @@
                             <td class="px-4 py-3 text-ink-muted">{{ $item->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                             <td class="px-4 py-3 text-right">
                                 <div class="inline-flex flex-wrap justify-end gap-2">
-                                    <form method="POST" action="{{ route('admin.master.toggle', ['jenis' => $jenis, 'id' => $item->id]) }}">
-                                        @csrf
-                                        <x-button type="submit" variant="secondary">{{ $item->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
-                                    </form>
+                                    <x-button type="button" variant="secondary" :data-open-modal="'modal-master-toggle-'.$item->id">{{ $item->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
                                     <x-button type="button" variant="secondary" :data-open-modal="'modal-master-edit-'.$item->id">Edit</x-button>
                                 </div>
                             </td>
@@ -81,6 +103,9 @@
                 </tbody>
             </table>
         </div>
+        @if ($items->isNotEmpty())
+            <div class="mt-4">{{ $items->links() }}</div>
+        @endif
     </div>
 
     <x-modal id="modal-master-create" :title="'Tambah '.$meta['label']" :open="old('_modal') === 'modal-master-create' || ($errors->any() && old('_modal') === null)" size="max-w-lg">
@@ -170,5 +195,12 @@
                 </div>
             </form>
         </x-modal>
+        <x-confirm-modal
+            :id="'modal-master-toggle-'.$item->id"
+            :title="($item->aktif ? 'Nonaktifkan ' : 'Aktifkan ').$meta['label']"
+            :message="($item->aktif ? 'Nonaktifkan ' : 'Aktifkan ').$item->nama.'? Data riwayat lama tetap tersimpan dan tidak dihapus.'"
+            :action="route('admin.master.toggle', ['jenis' => $jenis, 'id' => $item->id])"
+            :confirm-label="$item->aktif ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan'"
+        />
     @endforeach
 </x-layout.app>
