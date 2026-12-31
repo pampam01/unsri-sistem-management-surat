@@ -3,6 +3,7 @@
     'positions',
     'instructions',
     'statuses',
+    'isPpid' => false,
     'canDraft' => false,
     'canInitial' => false,
     'canSign' => false,
@@ -155,22 +156,24 @@
                     </section>
                 </div>
 
-                <fieldset>
-                    <legend class="text-sm font-semibold text-ink">Isi Disposisi</legend>
-                    <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                        @foreach ($instructions as $ins)
-                            <label class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border/80 bg-panel px-3 py-2 text-xs text-ink transition-colors hover:bg-active-surface/40">
-                                <input
-                                    type="checkbox"
-                                    name="instruksi_ids[]"
-                                    value="{{ $ins->id }}"
-                                    class="h-4 w-4 shrink-0 rounded border-border accent-focus"
-                                >
-                                <span>{{ $ins->nama }}</span>
-                            </label>
-                        @endforeach
-                    </div>
-                </fieldset>
+                @if (! $isPpid)
+                    <fieldset>
+                        <legend class="text-sm font-semibold text-ink">Isi Disposisi</legend>
+                        <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                            @foreach ($instructions as $ins)
+                                <label class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border/80 bg-panel px-3 py-2 text-xs text-ink transition-colors hover:bg-active-surface/40">
+                                    <input
+                                        type="checkbox"
+                                        name="instruksi_ids[]"
+                                        value="{{ $ins->id }}"
+                                        class="h-4 w-4 shrink-0 rounded border-border accent-focus"
+                                    >
+                                    <span>{{ $ins->nama }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                @endif
 
                 <div>
                     <label for="{{ $dialogId }}-note" class="block text-sm font-semibold text-ink">Catatan</label>

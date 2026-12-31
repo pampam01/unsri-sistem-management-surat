@@ -36,6 +36,10 @@ class TransferController extends Controller
             return back()->withErrors(['transfer' => 'Posisi aktif belum dipilih.']);
         }
 
+        if (! $user->punyaIzinAktif('letter.transfer', $jabatanAktor)) {
+            return back()->withErrors(['transfer' => 'Jabatan aktif Anda belum memiliki kewenangan untuk meneruskan surat.']);
+        }
+
         $jabatanPenerima = Position::query()->findOrFail((int) $validated['penerima_jabatan_id']);
 
         try {

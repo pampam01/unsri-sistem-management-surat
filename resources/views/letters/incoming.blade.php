@@ -9,10 +9,14 @@
     /** @var \Illuminate\Support\Collection<int, \App\Models\LetterProperty> $properties */
     /** @var \Illuminate\Support\Collection<int, \App\Models\LetterClassification> $classifications */
     /** @var int|null $activePositionId */
+    /** @var bool $canTransfer */
+    /** @var bool $isPpid */
     /** @var bool $canDraft */
     /** @var bool $canInitial */
     /** @var bool $canSign */
     $activePositionId = $activePositionId ?? null;
+    $canTransfer = (bool) ($canTransfer ?? false);
+    $isPpid = (bool) ($isPpid ?? false);
     $isPpidUser = auth()->user()?->jabatanAktif?->jenis_jabatan === 'ppid';
     $canDraft = (bool) ($canDraft ?? false);
     $canInitial = (bool) ($canInitial ?? false);
@@ -102,7 +106,8 @@
                                 $surat = $reg->surat;
                                 /** @var \App\Models\LetterTransfer|null $openTransfer */
                                 $openTransfer = $surat?->perpindahan?->firstWhere('keluar_pada', null);
-                                $canSend = $openTransfer !== null
+                                $canSend = $canTransfer
+                                    && $openTransfer !== null
                                     && $surat?->selesai_pada === null
                                     && (int) $openTransfer->penerima_jabatan_id === (int) ($activePositionId ?? 0);
                             @endphp
@@ -284,7 +289,8 @@
             $riwayat = $surat?->perpindahan ?? collect();
             /** @var \App\Models\LetterTransfer|null $openTransfer */
             $openTransfer = $riwayat->firstWhere('keluar_pada', null);
-            $canSend = $openTransfer !== null
+            $canSend = $canTransfer
+                && $openTransfer !== null
                 && $surat?->selesai_pada === null
                 && (int) $openTransfer->penerima_jabatan_id === (int) ($activePositionId ?? 0);
         @endphp
@@ -321,6 +327,7 @@
                 :positions="$positions ?? collect()"
                 :instructions="$instructions ?? collect()"
                 :statuses="$sendStatuses ?? collect()"
+                :is-ppid="$isPpid"
                 :can-draft="$canDraft ?? false"
                 :can-initial="$canInitial ?? false"
                 :can-sign="$canSign ?? false"

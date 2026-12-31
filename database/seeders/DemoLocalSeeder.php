@@ -65,9 +65,9 @@ class DemoLocalSeeder extends Seeder
         $permInitial = Permission::firstOrCreate(['kode' => 'reply.initial'], ['nama' => 'Unggah paraf balasan']);
         $permSign = Permission::firstOrCreate(['kode' => 'letter.sign'], ['nama' => 'Unggah balasan final/TTD']);
 
-        // Roles (per Spec U01: Super Admin does NOT get letter.sign automatically)
+        // Roles (per Spec U01: Super Admin does NOT get letter.sign automatically; letter.transfer is checked by default and toggleable via Peran -> Atur Izin)
         $adminRole = Role::firstOrCreate(['kode' => 'super_admin'], ['nama' => 'Super Administrator', 'admin_sistem' => true]);
-        $adminRole->izin()->sync([$permAdmin->id]);
+        $adminRole->izin()->sync([$permAdmin->id, $permTransfer->id]);
 
         $ppidRole = Role::firstOrCreate(['kode' => 'ppid'], ['nama' => 'PPID', 'admin_sistem' => false]);
         $ppidRole->izin()->syncWithoutDetaching([$permReg->id, $permTransfer->id]);

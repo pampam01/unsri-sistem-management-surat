@@ -11,6 +11,7 @@ use App\Models\Letter;
 use App\Models\LetterProperty;
 use App\Models\LetterStatus;
 use App\Models\LetterTransfer;
+use App\Models\Permission;
 use App\Models\Position;
 use App\Models\Role;
 use App\Models\Unit;
@@ -29,6 +30,8 @@ class DispositionDialogTest extends TestCase
 
         $ft = Unit::create(['jenis' => Unit::JENIS_FAKULTAS, 'kode' => 'FT', 'nama' => 'Fakultas Teknik']);
         $role = Role::create(['kode' => 'staff', 'nama' => 'Pejabat']);
+        $transferPerm = Permission::create(['kode' => 'letter.transfer', 'nama' => 'Teruskan surat']);
+        $role->izin()->sync([$transferPerm->id]);
 
         [$ppidPos, $ppidUser] = $this->createHolder($ft, 'PPID FT 1', 'ppid', 'ppid_t17', $role);
         [$deanPos, $deanUser] = $this->createHolder($ft, 'Dekan FT', 'dean', 'dean_t17', $role);
@@ -51,12 +54,13 @@ class DispositionDialogTest extends TestCase
         $reg = (new RegisterFacultyArchive)->handle($letter->id, $ppidUser, $ppidPos, 1, 'reg-t17', [], '2026');
         $hop = (new TransferLetter)->handle($letter->id, $ppidUser, $ppidPos, $ppidPos, $reg['versi'], 'hop-t17', [], 'Siap dikirim');
 
-        $response = $this->withoutVite()->actingAs($ppidUser)->get('/tugas-saya');
-        $response->assertOk()
+        // PPID sees the dialog without the 19 disposition checkboxes (legacy rule).
+        $ppidRes = $this->withoutVite()->actingAs($ppidUser)->get('/tugas-saya');
+        $ppidRes->assertOk()
             ->assertSee('role="dialog"', false)
             ->assertSee('overflow-y-auto', false)
-            ->assertSee('Untuk Diproses Segera')
-            ->assertSee('Mewakili')
+            ->assertDontSee('Untuk Diproses Segera')
+            ->assertDontSee('Mewakili')
             ->assertSee('Diteruskan')
             ->assertSee('Diarsipkan')
             ->assertSee('Selesai')
@@ -64,7 +68,7 @@ class DispositionDialogTest extends TestCase
             ->assertSee('Siap dikirim');
 
         // Status "Dalam Proses" must NOT appear as an option in the transfer dialog select.
-        $this->assertStringNotContainsString('<option value="in_progress"', $response->getContent());
+        $this->assertStringNotContainsString('<option value="in_progress"', $ppidRes->getContent());
 
         // Viewing/cancelling dialog performs zero extra writes.
         $this->assertSame(1, LetterTransfer::query()->where('surat_id', $letter->id)->count());
@@ -72,7 +76,7 @@ class DispositionDialogTest extends TestCase
         $ins1 = DispositionInstruction::query()->orderBy('urutan')->firstOrFail();
         $ins2 = DispositionInstruction::query()->orderBy('urutan')->skip(1)->firstOrFail();
 
-        // Submitting valid POST /surat/{surat}/kirim transfers custody atomically.
+        // Submitting valid POST /surat/{surat}/kirim transfers custody atomically to Dekan.
         $this->actingAs($ppidUser)
             ->post(route('letters.transfer', $letter), [
                 'penerima_jabatan_id' => $deanPos->id,
@@ -84,11 +88,32 @@ class DispositionDialogTest extends TestCase
             ])
             ->assertRedirect(route('letters.tasks'));
 
+        // Non-PPID holder (Dekan) sees all 19 disposition instructions in the dialog.
+        $this->withoutVite()->actingAs($deanUser)->get('/tugas-saya')
+            ->assertOk()
+            ->assertSee('Untuk Diproses Segera')
+            ->assertSee('Mewakili');
+
         $open = LetterTransfer::query()->where('surat_id', $letter->id)->terbuka()->firstOrFail();
         $this->assertSame($deanPos->id, $open->penerima_jabatan_id);
         $this->assertSame(2, $open->instruksi()->count());
         $this->assertSame('Mohon disposisi Dekan', $open->catatan);
         $this->assertNotNull($deanUser->id);
+
+        // Removing letter.transfer hides the Kirim button and blocks POST /surat/{surat}/kirim.
+        $role->izin()->detach($transferPerm->id);
+        $this->withoutVite()->actingAs($deanUser)->get('/tugas-saya')
+            ->assertOk()
+            ->assertDontSee('data-open-dialog="dialog-kirim-'.$letter->id.'"', false);
+
+        $this->actingAs($deanUser)
+            ->post(route('letters.transfer', $letter), [
+                'penerima_jabatan_id' => $ppidPos->id,
+                'expected_version' => $open->surat->versi,
+                'idempotency_key' => 'ui-kirim-blocked-17',
+                'status_kode' => 'forwarded',
+            ])
+            ->assertSessionHasErrors('transfer');
     }
 
     /**

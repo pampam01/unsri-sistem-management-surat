@@ -73,7 +73,9 @@
                                         <a href="{{ route('letters.show', ['surat' => $surat->id]) }}" class="btn-secondary inline-flex min-h-10 items-center rounded-xl px-2.5 text-xs font-medium text-ink no-underline">Detail</a>
                                         <button type="button" data-open-modal="modal-task-log-{{ $surat->id }}" class="btn-secondary inline-flex min-h-10 cursor-pointer items-center rounded-xl px-2.5 text-xs font-medium text-ink">Log</button>
                                         <a href="{{ route('reports.disposition.print', ['surat' => $surat->id]) }}" class="btn-secondary inline-flex min-h-10 items-center rounded-xl px-2.5 text-xs font-medium text-ink no-underline">Cetak</a>
-                                        <button type="button" data-open-dialog="dialog-kirim-{{ $surat->id }}" class="btn-secondary inline-flex min-h-10 cursor-pointer items-center rounded-xl px-2.5 text-xs font-medium text-ink">Kirim</button>
+                                        @if ($canTransfer ?? false)
+                                            <button type="button" data-open-dialog="dialog-kirim-{{ $surat->id }}" class="btn-secondary inline-flex min-h-10 cursor-pointer items-center rounded-xl px-2.5 text-xs font-medium text-ink">Kirim</button>
+                                        @endif
                                     </div>
                                 </td>
                                 <td class="px-4 py-3 tabular-nums text-xs text-ink-muted">{{ $surat ? \App\Support\LetterTiming::formatDurasi(\App\Support\LetterTiming::umurGlobalDetik($surat)) : '-' }}</td>
@@ -131,15 +133,18 @@
                     @endif
                 </x-modal>
 
-                <x-disposition-dialog
-                    :transfer="$item"
-                    :positions="$positions"
-                    :instructions="$instructions"
-                    :statuses="$statuses"
-                    :can-draft="$canDraft ?? false"
-                    :can-initial="$canInitial ?? false"
-                    :can-sign="$canSign ?? false"
-                />
+                @if ($canTransfer ?? false)
+                    <x-disposition-dialog
+                        :transfer="$item"
+                        :positions="$positions"
+                        :instructions="$instructions"
+                        :statuses="$statuses"
+                        :is-ppid="$isPpid ?? false"
+                        :can-draft="$canDraft ?? false"
+                        :can-initial="$canInitial ?? false"
+                        :can-sign="$canSign ?? false"
+                    />
+                @endif
             @endforeach
 
             <script>
