@@ -31,13 +31,15 @@ class IncomingWorkflowUiTest extends TestCase
         // Non-PPID cannot access registration form (403).
         $this->actingAs($dekanFt)->get(route('letters.create'))->assertForbidden();
 
-        // PPID sees + Registrasi Surat button on /surat-masuk.
+        // PPID sees legacy-aligned toolbar (+ Data, Cetak, Pengaturan) on /surat-masuk.
         $this->actingAs($ppidFt)
             ->get(route('letters.incoming'))
             ->assertOk()
-            ->assertSee('+ Registrasi Surat', false)
+            ->assertSee('+ Data', false)
+            ->assertSee('Cetak', false)
+            ->assertSee('Pengaturan', false)
             ->assertSee('Detail', false)
-            ->assertSee('Cetak', false);
+            ->assertSee('Log', false);
 
         // PPID registers a new incoming letter with attachment.
         $storeRes = $this->actingAs($ppidFt)->post(route('letters.store'), [

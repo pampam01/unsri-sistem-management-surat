@@ -43,7 +43,7 @@
 
         <div class="flex flex-wrap gap-2">
             <x-button type="button" variant="primary" data-open-modal="modal-master-create">
-                + Tambah {{ $meta['label'] }}
+                + Data
             </x-button>
         </div>
 
@@ -51,27 +51,27 @@
             <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                 <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
                     <tr>
-                        <th class="px-4 py-3">Aksi</th>
                         <th class="px-4 py-3">Kode</th>
                         <th class="px-4 py-3">Nama</th>
                         <th class="px-4 py-3">Status</th>
+                        <th class="px-4 py-3 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border/60 bg-panel">
                     @forelse ($items as $item)
                         <tr>
-                            <td class="px-4 py-3">
-                                <div class="inline-flex flex-wrap gap-2">
-                                    <x-button type="button" variant="secondary" :data-open-modal="'modal-master-edit-'.$item->id">Edit</x-button>
+                            <td class="px-4 py-3 font-medium text-ink">{{ $item->kode }}</td>
+                            <td class="px-4 py-3 text-ink">{{ $item->nama }}</td>
+                            <td class="px-4 py-3 text-ink-muted">{{ $item->aktif ? 'Aktif' : 'Nonaktif' }}</td>
+                            <td class="px-4 py-3 text-right">
+                                <div class="inline-flex flex-wrap justify-end gap-2">
                                     <form method="POST" action="{{ route('admin.master.toggle', ['jenis' => $jenis, 'id' => $item->id]) }}">
                                         @csrf
                                         <x-button type="submit" variant="secondary">{{ $item->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
                                     </form>
+                                    <x-button type="button" variant="secondary" :data-open-modal="'modal-master-edit-'.$item->id">Edit</x-button>
                                 </div>
                             </td>
-                            <td class="px-4 py-3 font-medium text-ink">{{ $item->kode }}</td>
-                            <td class="px-4 py-3 text-ink">{{ $item->nama }}</td>
-                            <td class="px-4 py-3 text-ink-muted">{{ $item->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                         </tr>
                     @empty
                         <tr>

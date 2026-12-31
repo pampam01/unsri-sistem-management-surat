@@ -157,6 +157,11 @@ class Letter extends Model
         return $this->hasMany(Document::class, 'surat_id')->orderBy('id');
     }
 
+    public function registrasi(): HasMany
+    {
+        return $this->hasMany(FacultyRegistration::class, 'surat_id')->orderBy('id');
+    }
+
     public function perpindahan(): HasMany
     {
         return $this->hasMany(LetterTransfer::class, 'surat_id')

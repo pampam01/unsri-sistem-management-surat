@@ -56,6 +56,8 @@ class SystemAdminController extends Controller
             'positions' => Position::query()->with('unit:id,kode,nama')->orderBy('unit_id')->orderBy('id')->get(),
             'employees' => Employee::query()->orderBy('nama_lengkap')->get(),
             'users' => User::query()->with(['pegawai:id,nama_lengkap', 'jabatanAktif:id,nama'])->orderBy('id')->get(),
+            'activeUsersCount' => User::query()->where('aktif', true)->count(),
+            'inactiveUsersCount' => User::query()->where('aktif', false)->count(),
             'roles' => Role::query()->with('izin:id,kode,nama')->orderBy('id')->get(),
             'permissions' => Permission::query()->orderBy('kode')->get(['id', 'kode', 'nama']),
             'delegations' => Delegation::query()->with(['jabatan:id,nama', 'pemberi:id,nama_lengkap', 'pengganti:id,nama_lengkap'])->orderByDesc('id')->limit(50)->get(),

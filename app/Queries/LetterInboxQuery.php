@@ -32,9 +32,18 @@ class LetterInboxQuery
             ->with([
                 'surat.status:id,kode,nama',
                 'surat.sifat:id,kode,nama',
+                'surat.klasifikasi:id,kode,nama',
+                'surat.tujuanAwal:id,nama',
+                'surat.operator:id,nama_lengkap',
+                'surat.registrasi:id,surat_id,fakultas_id,nomor_arsip,terdaftar_pada',
+                'surat.dokumen:id,surat_id,jenis',
+                'surat.dokumen.versi:id,dokumen_id,nomor_versi,nama_asli,diunggah_oleh_user_id,diunggah_pada',
+                'surat.dokumen.versi.diunggahOleh:id,name',
                 'surat.perpindahan.pengirimJabatan:id,nama',
                 'surat.perpindahan.penerimaJabatan:id,nama',
+                'surat.perpindahan.instruksi:id,nama',
                 'pengirimJabatan:id,nama',
+                'penerimaJabatan:id,nama',
             ])
             ->where('penerima_jabatan_id', $jabatan->id)
             ->whereNull('keluar_pada')
@@ -75,7 +84,20 @@ class LetterInboxQuery
         $tz = (string) config('esurat.display_timezone', 'Asia/Jakarta');
 
         $query = FacultyRegistration::query()
-            ->with(['surat.status:id,kode,nama', 'surat.sifat:id,kode,nama'])
+            ->with([
+                'surat.status:id,kode,nama',
+                'surat.sifat:id,kode,nama',
+                'surat.klasifikasi:id,kode,nama',
+                'surat.tujuanAwal:id,nama',
+                'surat.operator:id,nama_lengkap',
+                'surat.registrasi:id,surat_id,fakultas_id,nomor_arsip,terdaftar_pada',
+                'surat.dokumen:id,surat_id,jenis',
+                'surat.dokumen.versi:id,dokumen_id,nomor_versi,nama_asli,diunggah_oleh_user_id,diunggah_pada',
+                'surat.dokumen.versi.diunggahOleh:id,name',
+                'surat.perpindahan.pengirimJabatan:id,nama',
+                'surat.perpindahan.penerimaJabatan:id,nama',
+                'surat.perpindahan.instruksi:id,nama',
+            ])
             ->where('fakultas_id', $fakultas->id);
 
         if (! empty($filters['dari_tanggal'])) {

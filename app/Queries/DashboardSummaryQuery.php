@@ -205,7 +205,40 @@ class DashboardSummaryQuery
             ])
             ->all();
 
+        $tz = (string) config('esurat.display_timezone', 'Asia/Jakarta');
+        $masukPerBulan = array_fill(1, 12, 0);
+        $masukBulananRows = DB::table('registrasi_fakultas')
+            ->where('fakultas_id', $fakultasId)
+            ->whereBetween('terdaftar_pada', [$yearStartUtc, $yearEndUtc])
+            ->get(['terdaftar_pada']);
+        foreach ($masukBulananRows as $row) {
+            $m = (int) Carbon::parse((string) $row->terdaftar_pada, 'UTC')->setTimezone($tz)->format('n');
+            if ($m >= 1 && $m <= 12) {
+                $masukPerBulan[$m]++;
+            }
+        }
+
         $typesConfig = config('outgoing_registers.types', []);
+        $keluarPerBulan = [];
+        foreach (range(1, 12) as $m) {
+            $keluarPerBulan[$m] = array_fill_keys(array_keys($typesConfig), 0);
+        }
+
+        $keluarBulananRows = DB::table('surat_keluar')
+            ->where('fakultas_id', $fakultasId)
+            ->whereNull('dibatalkan_pada')
+            ->whereBetween('tanggal_keluar', [$yearStartDate, $yearEndDate])
+            ->selectRaw('MONTH(tanggal_keluar) as bulan, jenis_register, COUNT(*) as jumlah')
+            ->groupByRaw('MONTH(tanggal_keluar), jenis_register')
+            ->get();
+        foreach ($keluarBulananRows as $row) {
+            $m = (int) $row->bulan;
+            $jenis = (string) $row->jenis_register;
+            if ($m >= 1 && $m <= 12 && isset($keluarPerBulan[$m][$jenis])) {
+                $keluarPerBulan[$m][$jenis] = (int) $row->jumlah;
+            }
+        }
+
         $rekapKeluarBulanan = DB::table('surat_keluar')
             ->where('fakultas_id', $fakultasId)
             ->whereNull('dibatalkan_pada')
@@ -245,6 +278,7 @@ class DashboardSummaryQuery
 
         return [
             'fakultas_id' => $fakultasId,
+            'tahun' => (int) $nowWib->format('Y'),
             'periode_label' => $nowWib->translatedFormat('F Y'),
             'masuk_hari_ini' => $masukHariIni,
             'masuk_tahun_ini' => $masukTahunIni,
@@ -253,6 +287,8 @@ class DashboardSummaryQuery
             'tugas_menunggu' => $tugasMenunggu,
             'distribusi_status' => $distribusiStatus,
             'distribusi_jabatan' => $distribusiJabatan,
+            'masuk_per_bulan' => $masukPerBulan,
+            'keluar_per_bulan' => $keluarPerBulan,
             'rekap_keluar_bulanan' => $rekapKeluarBulanan,
             'surat_terbaru' => $suratTerbaru,
         ];
@@ -265,6 +301,7 @@ class DashboardSummaryQuery
     {
         return [
             'fakultas_id' => null,
+            'tahun' => (int) now('Asia/Jakarta')->format('Y'),
             'periode_label' => '-',
             'masuk_hari_ini' => 0,
             'masuk_tahun_ini' => 0,
@@ -273,6 +310,8 @@ class DashboardSummaryQuery
             'tugas_menunggu' => 0,
             'distribusi_status' => [],
             'distribusi_jabatan' => [],
+            'masuk_per_bulan' => array_fill(1, 12, 0),
+            'keluar_per_bulan' => [],
             'rekap_keluar_bulanan' => [],
             'surat_terbaru' => [],
         ];

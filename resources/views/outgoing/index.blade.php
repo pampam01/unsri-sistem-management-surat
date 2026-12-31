@@ -4,7 +4,9 @@
     /** @var array<string, array<string, mixed>> $allTypes */
     /** @var \Illuminate\Support\Collection<int, \App\Models\OutgoingLetter> $items */
     $label = (string) ($registerConfig['label'] ?? $jenis);
-    $sopStatus = (string) ($registerConfig['sop_status'] ?? 'Menunggu konfirmasi SOP');
+    $aksiPosisi = (string) ($registerConfig['aksi_posisi'] ?? 'end');
+    $canTypeEdit = ! empty($registerConfig['can_edit_meta']);
+    $canTypeCancel = ! empty($registerConfig['can_cancel']);
 @endphp
 
 <x-layout.app :title="$label.' - Register Surat Keluar'">
@@ -31,21 +33,9 @@
             </div>
         @endif
 
-        <nav class="surface-card flex flex-wrap gap-2 rounded-2xl p-3" aria-label="Jenis register surat keluar">
-            @foreach ($allTypes as $key => $meta)
-                <a
-                    href="{{ route('outgoing.index', ['jenis' => $key]) }}"
-                    class="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium no-underline transition {{ $key === $jenis ? 'nav-item-active border-l-4 border-primary text-ink' : 'text-ink-muted hover:bg-active-surface/60 hover:text-ink' }}"
-                    @if ($key === $jenis) aria-current="page" @endif
-                >
-                    {{ $meta['label'] }}
-                </a>
-            @endforeach
-        </nav>
-
         <div class="flex flex-wrap gap-2">
             <x-button type="button" variant="primary" data-open-modal="modal-outgoing-create">
-                + Tambah {{ $label }}
+                + Data
             </x-button>
         </div>
 
@@ -58,8 +48,10 @@
                 <table class="w-full min-w-[960px] border-collapse text-left text-sm">
                     <thead class="border-b border-border/70 bg-canvas/70 text-xs font-semibold text-ink-muted">
                         <tr>
-                            <th class="px-4 py-3">Urut</th>
-                            <th class="px-4 py-3">Aksi</th>
+                            <th class="px-4 py-3">No</th>
+                            @if ($aksiPosisi === 'after_no')
+                                <th class="px-4 py-3">Aksi</th>
+                            @endif
                             <th class="px-4 py-3">Nomor Surat</th>
                             <th class="px-4 py-3">Tentang</th>
                             <th class="px-4 py-3">Tgl. Keluar</th>
@@ -68,20 +60,35 @@
                             <th class="px-4 py-3">Permintaan</th>
                             <th class="px-4 py-3">Penandatangan</th>
                             <th class="px-4 py-3">Status</th>
+                            @if ($aksiPosisi !== 'after_no')
+                                <th class="px-4 py-3">Aksi</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border/60 bg-panel">
                         @foreach ($items as $item)
+                            @php
+                                $rowCanCancel = $canTypeCancel && $item->dibatalkan_pada === null;
+                                $rowCanEdit = $canTypeEdit && $item->dibatalkan_pada === null;
+                                $actionsCell = function () use ($item, $rowCanCancel, $rowCanEdit): string {
+                                    $html = '<div class="inline-flex flex-wrap items-center gap-1.5">';
+                                    if ($rowCanCancel) {
+                                        $html .= '<button type="button" data-open-modal="modal-out-cancel-'.$item->id.'" class="btn-secondary inline-flex min-h-10 cursor-pointer items-center rounded-xl px-2.5 text-xs font-medium text-ink">Batal</button>';
+                                    }
+                                    $html .= '<a href="'.e(route('outgoing.show', ['outgoing' => $item->id])).'" class="btn-secondary inline-flex min-h-10 items-center rounded-xl px-2.5 text-xs font-medium text-ink no-underline">Detail</a>';
+                                    if ($rowCanEdit) {
+                                        $html .= '<button type="button" data-open-modal="modal-out-edit-'.$item->id.'" class="btn-secondary inline-flex min-h-10 cursor-pointer items-center rounded-xl px-2.5 text-xs font-medium text-ink">Edit</button>';
+                                    }
+                                    $html .= '</div>';
+
+                                    return $html;
+                                };
+                            @endphp
                             <tr class="transition-colors duration-150 hover:bg-active-surface/35">
                                 <td class="px-4 py-3 tabular-nums text-ink">{{ $item->nomor_urut ?? '-' }}</td>
-                                <td class="px-4 py-3">
-                                    <a
-                                        href="{{ route('outgoing.show', ['outgoing' => $item->id]) }}"
-                                        class="btn-secondary inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-ink no-underline"
-                                    >
-                                        Detail
-                                    </a>
-                                </td>
+                                @if ($aksiPosisi === 'after_no')
+                                    <td class="px-4 py-3">{!! $actionsCell() !!}</td>
+                                @endif
                                 <td class="px-4 py-3 font-medium text-ink">{{ $item->nomor_surat ?? 'Belum bernomor' }}</td>
                                 <td class="px-4 py-3 text-ink">{{ $item->tentang }}</td>
                                 <td class="px-4 py-3 tabular-nums text-ink-muted">{{ $item->tanggal_keluar?->format('d/m/Y') }}</td>
@@ -100,6 +107,9 @@
                                         </span>
                                     @endif
                                 </td>
+                                @if ($aksiPosisi !== 'after_no')
+                                    <td class="px-4 py-3">{!! $actionsCell() !!}</td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>
@@ -108,18 +118,19 @@
         </div>
     </div>
 
-    <x-modal id="modal-outgoing-create" :title="'Tambah '.$label.' Baru'" :open="$errors->any()" size="max-w-2xl">
+    <x-modal id="modal-outgoing-create" :title="'Tambah '.$label" :open="old('_modal') === 'modal-outgoing-create' || ($errors->any() && old('_modal') === null)" size="max-w-2xl">
         <form method="POST" action="{{ route('outgoing.store', ['jenis' => $jenis]) }}" class="space-y-4">
             @csrf
+            <input type="hidden" name="_modal" value="modal-outgoing-create">
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <label for="tanggal_keluar" class="block text-xs font-semibold text-ink-muted">Tanggal Keluar</label>
                     <input id="tanggal_keluar" name="tanggal_keluar" type="date" value="{{ old('tanggal_keluar', now('Asia/Jakarta')->toDateString()) }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
                 </div>
                 <div>
-                    <label for="ruang_lingkup_bidang" class="block text-xs font-semibold text-ink-muted">Mode Seri Bidang</label>
+                    <label for="ruang_lingkup_bidang" class="block text-xs font-semibold text-ink-muted">Seri Penomoran</label>
                     <select id="ruang_lingkup_bidang" name="ruang_lingkup_bidang" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
-                        <option value="ALL" @selected(old('ruang_lingkup_bidang') === 'ALL')>ALL (Gabungan)</option>
+                        <option value="ALL" @selected(old('ruang_lingkup_bidang') === 'ALL')>Umum (Gabungan)</option>
                         <option value="AF1" @selected(old('ruang_lingkup_bidang') === 'AF1')>AF1</option>
                         <option value="AF2" @selected(old('ruang_lingkup_bidang') === 'AF2')>AF2</option>
                     </select>
@@ -170,4 +181,61 @@
             </div>
         </form>
     </x-modal>
+
+    @foreach ($items as $item)
+        @if ($canTypeEdit && $item->dibatalkan_pada === null)
+            @php $editId = 'modal-out-edit-'.$item->id; @endphp
+            <x-modal :id="$editId" :title="'Edit '.$item->nomor_surat" :open="old('_modal') === $editId">
+                <form method="POST" action="{{ route('outgoing.update-meta', ['outgoing' => $item->id]) }}" class="space-y-4">
+                    @csrf
+                    <input type="hidden" name="_modal" value="{{ $editId }}">
+                    <div>
+                        <label for="edit_tgl_{{ $item->id }}" class="block text-xs font-semibold text-ink-muted">Tanggal Keluar</label>
+                        <input id="edit_tgl_{{ $item->id }}" name="tanggal_keluar" type="date" value="{{ old('_modal') === $editId ? old('tanggal_keluar', $item->tanggal_keluar?->format('Y-m-d')) : $item->tanggal_keluar?->format('Y-m-d') }}" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink" required>
+                    </div>
+                    <div>
+                        <label for="edit_tentang_{{ $item->id }}" class="block text-xs font-semibold text-ink-muted">Tentang</label>
+                        <input id="edit_tentang_{{ $item->id }}" name="tentang" type="text" value="{{ old('_modal') === $editId ? old('tentang', $item->tentang) : $item->tentang }}" maxlength="255" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink" required>
+                    </div>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                            <label for="edit_req_{{ $item->id }}" class="block text-xs font-semibold text-ink-muted">Atas Permintaan</label>
+                            <input id="edit_req_{{ $item->id }}" name="atas_permintaan" type="text" value="{{ old('_modal') === $editId ? old('atas_permintaan', $item->atas_permintaan) : $item->atas_permintaan }}" maxlength="180" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink">
+                        </div>
+                        <div>
+                            <label for="edit_tuj_{{ $item->id }}" class="block text-xs font-semibold text-ink-muted">Tujuan</label>
+                            <input id="edit_tuj_{{ $item->id }}" name="tujuan_teks" type="text" value="{{ old('_modal') === $editId ? old('tujuan_teks', $item->tujuan_teks) : $item->tujuan_teks }}" maxlength="255" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="edit_alasan_{{ $item->id }}" class="block text-xs font-semibold text-ink-muted">Alasan Perubahan</label>
+                        <input id="edit_alasan_{{ $item->id }}" name="alasan" type="text" placeholder="Contoh: Perbaikan ejaan perihal" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink" required>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <x-button type="button" variant="secondary" :data-close-modal="$editId">Batal</x-button>
+                        <x-button type="submit" variant="primary">Simpan Perubahan</x-button>
+                    </div>
+                </form>
+            </x-modal>
+        @endif
+
+        @if ($canTypeCancel && $item->dibatalkan_pada === null)
+            @php $cancelId = 'modal-out-cancel-'.$item->id; @endphp
+            <x-modal :id="$cancelId" :title="'Batalkan '.$item->nomor_surat" :open="old('_modal') === $cancelId">
+                <form method="POST" action="{{ route('outgoing.cancel', ['outgoing' => $item->id]) }}" class="space-y-4">
+                    @csrf
+                    <input type="hidden" name="_modal" value="{{ $cancelId }}">
+                    <p class="text-xs text-ink-muted">Nomor yang sudah terbit tetap tersimpan sebagai arsip batal dan tidak dipakai ulang.</p>
+                    <div>
+                        <label for="batal_alasan_{{ $item->id }}" class="block text-xs font-semibold text-ink-muted">Alasan Pembatalan</label>
+                        <textarea id="batal_alasan_{{ $item->id }}" name="alasan_batal" rows="3" class="field-control mt-1 block w-full rounded-xl px-3 py-2 text-sm text-ink" required></textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <x-button type="button" variant="secondary" :data-close-modal="$cancelId">Batal</x-button>
+                        <x-button type="submit" variant="primary">Batalkan Nomor</x-button>
+                    </div>
+                </form>
+            </x-modal>
+        @endif
+    @endforeach
 </x-layout.app>

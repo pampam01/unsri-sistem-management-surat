@@ -83,6 +83,9 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
             'positions' => $positions,
             'instructions' => $instructions,
             'statuses' => $statuses,
+            'canDraft' => $position !== null && $user->punyaIzinAktif('reply.draft', $position),
+            'canInitial' => $position !== null && $user->punyaIzinAktif('reply.initial', $position),
+            'canSign' => $position !== null && $user->punyaIzinAktif('letter.sign', $position),
         ]);
     })->name('letters.tasks');
 
@@ -112,7 +115,21 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
             ? $query->suratMasuk($user, $fakultas, $request->only(['q', 'status_kode', 'dari_tanggal', 'sampai_tanggal', 'limit']))
             : collect();
 
-        return view('letters.incoming', ['items' => $items]);
+        $positions = Position::query()->with('unit:id,kode')->where('aktif', true)->orderBy('nama')->get(['id', 'unit_id', 'nama']);
+        $instructions = DispositionInstruction::query()->aktif()->orderBy('urutan')->get(['id', 'nama']);
+        $statuses = LetterStatus::query()->aktif()->orderBy('urutan')->get(['id', 'kode', 'nama']);
+
+        return view('letters.incoming', [
+            'items' => $items,
+            'positions' => $positions,
+            'instructions' => $instructions,
+            'statuses' => $statuses,
+            'sendStatuses' => $statuses->where('bisa_dipilih_kirim', true)->values(),
+            'activePositionId' => $position?->id,
+            'canDraft' => $position !== null && $user->punyaIzinAktif('reply.draft', $position),
+            'canInitial' => $position !== null && $user->punyaIzinAktif('reply.initial', $position),
+            'canSign' => $position !== null && $user->punyaIzinAktif('letter.sign', $position),
+        ]);
     })->name('letters.incoming');
 
     Route::get('/surat-keluar/detail/{outgoing}', [OutgoingLetterController::class, 'show'])->name('outgoing.show');

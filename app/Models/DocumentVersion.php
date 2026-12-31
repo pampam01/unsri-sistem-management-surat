@@ -59,4 +59,9 @@ class DocumentVersion extends Model
     {
         return $this->belongsTo(Document::class, 'dokumen_id');
     }
+
+    public function diunggahOleh(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'diunggah_oleh_user_id');
+    }
 }
