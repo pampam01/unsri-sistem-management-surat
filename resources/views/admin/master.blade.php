@@ -45,6 +45,9 @@
             <x-button type="button" variant="primary" data-open-modal="modal-master-create">
                 + Data
             </x-button>
+            <x-button type="button" variant="secondary" data-open-modal="modal-master-info">
+                Info
+            </x-button>
         </div>
 
         <form method="GET" action="{{ route('admin.master', ['jenis' => $jenis]) }}" class="flex flex-wrap items-center justify-between gap-3">
@@ -90,8 +93,8 @@
                             <td class="px-4 py-3 text-ink-muted">{{ $item->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                             <td class="px-4 py-3 text-right">
                                 <div class="inline-flex flex-wrap justify-end gap-2">
-                                    <x-button type="button" variant="secondary" :data-open-modal="'modal-master-toggle-'.$item->id">{{ $item->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
-                                    <x-button type="button" variant="secondary" :data-open-modal="'modal-master-edit-'.$item->id">Edit</x-button>
+                                    <x-button type="button" variant="secondary" data-open-modal="{{ 'modal-master-toggle-'.$item->id }}">{{ $item->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
+                                    <x-button type="button" variant="secondary" data-open-modal="{{ 'modal-master-edit-'.$item->id }}">Edit</x-button>
                                 </div>
                             </td>
                         </tr>
@@ -107,6 +110,16 @@
             <div class="mt-4">{{ $items->links() }}</div>
         @endif
     </div>
+
+    <x-modal id="modal-master-info" :title="'Informasi '.$meta['label']" size="max-w-md">
+        <div class="space-y-2 text-sm text-ink">
+            <p>Gunakan <strong>+ Data</strong> untuk menambah referensi baru pada {{ $meta['label'] }}.</p>
+            <p class="text-ink-muted">Data yang sudah dipakai surat lama tidak dihapus permanen. Gunakan tombol <strong>Nonaktifkan</strong> agar riwayat surat tetap utuh sementara pilihan tersebut disembunyikan dari input baru.</p>
+        </div>
+        <div class="mt-4 flex justify-end">
+            <x-button type="button" variant="secondary" data-close-modal="modal-master-info">Tutup</x-button>
+        </div>
+    </x-modal>
 
     <x-modal id="modal-master-create" :title="'Tambah '.$meta['label']" :open="old('_modal') === 'modal-master-create' || ($errors->any() && old('_modal') === null)" size="max-w-lg">
         <form method="POST" action="{{ route('admin.master.store', ['jenis' => $jenis]) }}" class="space-y-4">
@@ -190,7 +203,7 @@
                     </label>
                 @endif
                 <div class="flex justify-end gap-2 pt-2">
-                    <x-button type="button" variant="secondary" :data-close-modal="$editModalId">Batal</x-button>
+                    <x-button type="button" variant="secondary" data-close-modal="{{ $editModalId }}">Batal</x-button>
                     <x-button type="submit" variant="primary">Simpan Perubahan</x-button>
                 </div>
             </form>

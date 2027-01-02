@@ -3,6 +3,8 @@
     /** @var array<string, mixed> $registerConfig */
     /** @var array<string, array<string, mixed>> $allTypes */
     /** @var \Illuminate\Pagination\LengthAwarePaginator<int, \App\Models\OutgoingLetter> $items */
+    /** @var \Illuminate\Support\Collection<int, \App\Models\Employee> $employees */
+    /** @var \Illuminate\Support\Collection<int, \App\Models\Position> $positions */
     /** @var \Illuminate\Support\ViewErrorBag $errors */
     $label = (string) ($registerConfig['label'] ?? $jenis);
     $aksiPosisi = (string) ($registerConfig['aksi_posisi'] ?? 'end');
@@ -71,7 +73,7 @@
                     <p class="text-sm font-medium text-ink">Belum ada data pada register {{ $label }}.</p>
                 </div>
             @else
-                <table class="w-full min-w-[960px] border-collapse text-left text-sm">
+                <table class="w-full min-w-240 border-collapse text-left text-sm">
                     <thead class="border-b border-border/70 bg-canvas/70 text-xs font-semibold text-ink-muted">
                         <tr>
                             <th class="px-4 py-3">No</th>
@@ -103,6 +105,9 @@
                                         $html .= '<button type="button" data-open-modal="modal-out-cancel-'.$item->id.'" class="btn-secondary inline-flex min-h-10 cursor-pointer items-center rounded-xl px-2.5 text-xs font-medium text-ink">Batal</button>';
                                     }
                                     $html .= '<a href="'.e(route('outgoing.show', ['outgoing' => $item->id])).'" class="btn-secondary inline-flex min-h-10 items-center rounded-xl px-2.5 text-xs font-medium text-ink no-underline">Detail</a>';
+                                    $previewFiles = e(json_encode(\App\Support\DocumentPreview::forOutgoing($item)));
+                                    $previewTitle = e('Lihat Dokumen: '.($item->nomor_surat ?? $item->tentang));
+                                    $html .= '<button type="button" data-preview-title="'.$previewTitle.'" data-preview-files="'.$previewFiles.'" class="btn-secondary inline-flex min-h-10 cursor-pointer items-center rounded-xl px-2.5 text-xs font-medium text-ink">Lihat</button>';
                                     if ($rowCanEdit) {
                                         $html .= '<button type="button" data-open-modal="modal-out-edit-'.$item->id.'" class="btn-secondary inline-flex min-h-10 cursor-pointer items-center rounded-xl px-2.5 text-xs font-medium text-ink">Edit</button>';
                                     }
@@ -149,7 +154,7 @@
     </div>
 
     <x-modal id="modal-outgoing-create" :title="'Tambah '.$label" :open="old('_modal') === 'modal-outgoing-create' || ($errors->any() && old('_modal') === null)" size="max-w-2xl">
-        <form method="POST" action="{{ route('outgoing.store', ['jenis' => $jenis]) }}" class="space-y-4">
+        <form method="POST" action="{{ route('outgoing.store', ['jenis' => $jenis]) }}" enctype="multipart/form-data" class="space-y-4">
             @csrf
             <input type="hidden" name="_modal" value="modal-outgoing-create">
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -169,7 +174,8 @@
                     <label for="pengambil_nomor_pegawai_id" class="block text-xs font-semibold text-ink-muted">Pengambil Nomor</label>
                     <select id="pengambil_nomor_pegawai_id" name="pengambil_nomor_pegawai_id" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
                         <option value="">Otomatis (pegawai login)</option>
-                        @foreach ($employees ?? [] as $emp)
+                        @foreach ($employees as $empRow)
+                            @php /** @var \App\Models\Employee $emp */ $emp = $empRow; @endphp
                             <option value="{{ $emp->id }}" @selected((int) old('pengambil_nomor_pegawai_id') === $emp->id)>{{ $emp->nama_lengkap }}</option>
                         @endforeach
                     </select>
@@ -178,7 +184,8 @@
                     <label for="pembuat_naskah_pegawai_id" class="block text-xs font-semibold text-ink-muted">Pembuat Naskah (opsional)</label>
                     <select id="pembuat_naskah_pegawai_id" name="pembuat_naskah_pegawai_id" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
                         <option value="">Pilih pegawai</option>
-                        @foreach ($employees ?? [] as $emp)
+                        @foreach ($employees as $empRow)
+                            @php /** @var \App\Models\Employee $emp */ $emp = $empRow; @endphp
                             <option value="{{ $emp->id }}" @selected((int) old('pembuat_naskah_pegawai_id') === $emp->id)>{{ $emp->nama_lengkap }}</option>
                         @endforeach
                     </select>
@@ -191,7 +198,8 @@
                     <label for="penandatangan_jabatan_id" class="block text-xs font-semibold text-ink-muted">Penandatangan (opsional)</label>
                     <select id="penandatangan_jabatan_id" name="penandatangan_jabatan_id" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
                         <option value="">Pilih jabatan</option>
-                        @foreach ($positions ?? [] as $pos)
+                        @foreach ($positions as $posRow)
+                            @php /** @var \App\Models\Position $pos */ $pos = $posRow; @endphp
                             <option value="{{ $pos->id }}" @selected((int) old('penandatangan_jabatan_id') === $pos->id)>{{ $pos->nama }}</option>
                         @endforeach
                     </select>
@@ -204,6 +212,10 @@
             <div>
                 <label for="tujuan_teks" class="block text-xs font-semibold text-ink-muted">Tujuan Surat (opsional)</label>
                 <input id="tujuan_teks" name="tujuan_teks" type="text" value="{{ old('tujuan_teks') }}" maxlength="255" placeholder="Mis. Rektorat UNSRI / Instansi Tujuan" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink">
+            </div>
+            <div>
+                <label for="berkas" class="block text-xs font-semibold text-ink-muted">Upload Surat (opsional, PDF/DOC/DOCX/JPG/PNG maks. 10 MB)</label>
+                <input id="berkas" name="berkas" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-2.5 py-1.5 text-sm text-ink file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-active-surface file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink">
             </div>
             <div class="flex justify-end gap-2 pt-2">
                 <x-button type="button" variant="secondary" data-close-modal="modal-outgoing-create">Batal</x-button>
@@ -246,7 +258,7 @@
                         <input id="edit_alasan_{{ $item->id }}" name="alasan" type="text" placeholder="Contoh: Perbaikan ejaan perihal" class="field-control mt-1 block min-h-11 w-full rounded-xl px-3 py-2 text-sm text-ink" required>
                     </div>
                     <div class="flex justify-end gap-2 pt-2">
-                        <x-button type="button" variant="secondary" :data-close-modal="$editId">Batal</x-button>
+                        <x-button type="button" variant="secondary" data-close-modal="{{ $editId }}">Batal</x-button>
                         <x-button type="submit" variant="primary">Simpan Perubahan</x-button>
                     </div>
                 </form>
@@ -265,11 +277,13 @@
                         <textarea id="batal_alasan_{{ $item->id }}" name="alasan_batal" rows="3" class="field-control mt-1 block w-full rounded-xl px-3 py-2 text-sm text-ink" required></textarea>
                     </div>
                     <div class="flex justify-end gap-2 pt-2">
-                        <x-button type="button" variant="secondary" :data-close-modal="$cancelId">Batal</x-button>
+                        <x-button type="button" variant="secondary" data-close-modal="{{ $cancelId }}">Batal</x-button>
                         <x-button type="submit" variant="primary">Batalkan Nomor</x-button>
                     </div>
                 </form>
             </x-modal>
         @endif
     @endforeach
+
+    <x-document-preview-modal />
 </x-layout.app>

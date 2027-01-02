@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class LetterInboxQuery
 {
-    public const ALLOWED_LIMITS = [25, 50, 75, 100, 500];
+    public const ALLOWED_LIMITS = [5, 10, 15, 20, 25, 50, 75, 100, 500];
 
     /**
      * Active tasks held by the given position (excludes CC copies).
@@ -37,8 +37,8 @@ class LetterInboxQuery
                 'surat.tujuanAwal:id,nama',
                 'surat.operator:id,nama_lengkap',
                 'surat.registrasi:id,surat_id,fakultas_id,nomor_arsip,terdaftar_pada',
-                'surat.dokumen:id,surat_id,jenis',
-                'surat.dokumen.versi:id,dokumen_id,nomor_versi,nama_asli,diunggah_oleh_user_id,diunggah_pada',
+                'surat.dokumen:id,surat_id,jenis,judul',
+                'surat.dokumen.versi:id,dokumen_id,nomor_versi,nama_asli,mime_type,diunggah_oleh_user_id,diunggah_pada',
                 'surat.dokumen.versi.diunggahOleh:id,name',
                 'surat.perpindahan.pengirimJabatan:id,nama',
                 'surat.perpindahan.penerimaJabatan:id,nama',
@@ -93,8 +93,8 @@ class LetterInboxQuery
                 'surat.tujuanAwal:id,nama',
                 'surat.operator:id,nama_lengkap',
                 'surat.registrasi:id,surat_id,fakultas_id,nomor_arsip,terdaftar_pada',
-                'surat.dokumen:id,surat_id,jenis',
-                'surat.dokumen.versi:id,dokumen_id,nomor_versi,nama_asli,diunggah_oleh_user_id,diunggah_pada',
+                'surat.dokumen:id,surat_id,jenis,judul',
+                'surat.dokumen.versi:id,dokumen_id,nomor_versi,nama_asli,mime_type,diunggah_oleh_user_id,diunggah_pada',
                 'surat.dokumen.versi.diunggahOleh:id,name',
                 'surat.perpindahan.pengirimJabatan:id,nama',
                 'surat.perpindahan.penerimaJabatan:id,nama',

@@ -12,6 +12,7 @@ use App\Policies\PositionPolicy;
 use App\Policies\UnitPolicy;
 use App\Services\Whatsapp\FakeWhatsappProvider;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -34,5 +35,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(LetterCopy::class, LetterCopyPolicy::class);
 
         Gate::define('manage-global-admin', fn (User $user): bool => $user->adalahSuperAdmin());
+
+        if (! $this->app->runningInConsole()) {
+            $request = $this->app->make('request');
+            if (str_ends_with(strtolower($request->getHost()), '.trycloudflare.com')) {
+                URL::forceScheme('https');
+            }
+        }
     }
 }

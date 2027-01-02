@@ -62,7 +62,7 @@
                 <div class="flex items-center gap-2">
                     <label for="limit_inline" class="text-xs font-medium text-ink-muted">Baris</label>
                     <select id="limit_inline" name="limit" onchange="this.form.submit()" class="field-control min-h-10 rounded-xl px-3 py-1.5 text-sm text-ink">
-                        @foreach ([25, 50, 75, 100, 500] as $opt)
+                        @foreach ([5, 10, 15, 20, 25] as $opt)
                             <option value="{{ $opt }}" @selected((int) request('limit', 25) === $opt)>{{ $opt }}</option>
                         @endforeach
                     </select>
@@ -124,6 +124,12 @@
                                 <td class="px-4 py-3">
                                     <div class="inline-flex items-center gap-1.5">
                                         <a href="{{ route('letters.show', ['surat' => $reg->surat_id]) }}" class="btn-secondary inline-flex min-h-10 items-center rounded-xl px-2.5 text-xs font-medium text-ink no-underline">Detail</a>
+                                        <button
+                                            type="button"
+                                            data-preview-title="{{ 'Lihat Dokumen: '.$reg->nomor_arsip }}"
+                                            data-preview-files="{{ json_encode(\App\Support\DocumentPreview::forLetter($surat)) }}"
+                                            class="btn-secondary inline-flex min-h-10 cursor-pointer items-center rounded-xl px-2.5 text-xs font-medium text-ink"
+                                        >Lihat</button>
                                         <button type="button" data-open-modal="modal-log-{{ $reg->surat_id }}" class="btn-secondary inline-flex min-h-10 cursor-pointer items-center rounded-xl px-2.5 text-xs font-medium text-ink">Log</button>
                                         <a href="{{ route('reports.disposition.print', ['surat' => $reg->surat_id]) }}" class="btn-secondary inline-flex min-h-10 items-center rounded-xl px-2.5 text-xs font-medium text-ink no-underline">Cetak</a>
                                         @if ($canSend)
@@ -358,6 +364,8 @@
             />
         @endif
     @endforeach
+
+    <x-document-preview-modal />
 
     <script>
         (function () {

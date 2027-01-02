@@ -33,7 +33,7 @@
         </section>
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div class="space-y-6 lg:col-span-4">
+            <div class="min-w-0 space-y-6 lg:col-span-4">
                 <section class="surface-card overflow-hidden rounded-2xl">
                     <div class="border-b border-border/70 px-5 py-3.5">
                         <h2 class="text-sm font-semibold text-ink">Beban Tugas per Jabatan</h2>
@@ -89,11 +89,12 @@
                 </section>
             </div>
 
-            <div class="space-y-6 lg:col-span-8">
-                <section class="surface-card overflow-x-auto rounded-2xl">
+            <div class="min-w-0 space-y-6 lg:col-span-8">
+                <section class="surface-card min-w-0 overflow-hidden rounded-2xl">
                     <div class="border-b border-border/70 px-5 py-3.5">
                         <h2 class="text-sm font-semibold text-ink">Jumlah Surat Masuk Per Bulan</h2>
                     </div>
+                    <div class="overflow-x-auto">
                     <table class="w-full border-collapse text-left text-sm">
                         <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
                             <tr>
@@ -116,9 +117,10 @@
                             </tr>
                         </tfoot>
                     </table>
+                    </div>
                 </section>
 
-                <section class="surface-card overflow-x-auto rounded-2xl">
+                <section class="surface-card min-w-0 overflow-hidden rounded-2xl">
                     <div class="border-b border-border/70 px-5 py-3.5">
                         <h2 class="text-sm font-semibold text-ink">Jumlah Surat Keluar Per Bulan</h2>
                     </div>
@@ -126,6 +128,7 @@
                         $colTotals = array_fill_keys(array_keys($typesConfig), 0);
                         $grandTotal = 0;
                     @endphp
+                    <div class="overflow-x-auto">
                     <table class="min-w-max w-full border-collapse text-left text-xs">
                         <thead class="bg-canvas/70 font-semibold text-ink-muted">
                             <tr>
@@ -164,17 +167,19 @@
                             </tr>
                         </tfoot>
                     </table>
+                    </div>
                 </section>
             </div>
         </div>
 
-        <section class="surface-card overflow-x-auto rounded-2xl">
+        <section class="surface-card min-w-0 overflow-hidden rounded-2xl">
             <div class="border-b border-border/70 px-5 py-3.5">
                 <h2 class="text-sm font-semibold text-ink">Daftar Surat Masuk</h2>
             </div>
             @if (empty($summary['surat_terbaru']))
                 <p class="px-5 py-8 text-sm text-ink-muted">Belum ada surat masuk terbaru.</p>
             @else
+                <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                     <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
                         <tr>
@@ -201,6 +206,7 @@
                         @endforeach
                     </tbody>
                 </table>
+                </div>
             @endif
         </section>
     </div>

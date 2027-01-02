@@ -14,6 +14,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $surat_asal_id
  * @property int|null $alokasi_nomor_id
  * @property int|null $versi_final_id
+ * @property string|null $berkas_disk
+ * @property string|null $berkas_path
+ * @property string|null $berkas_nama_asli
+ * @property string|null $berkas_mime
+ * @property int|null $berkas_ukuran_byte
+ * @property string|null $berkas_sha256
+ * @property CarbonInterface|null $berkas_diunggah_pada
  * @property int|null $nomor_urut
  * @property string|null $kode
  * @property string|null $nomor_surat
@@ -37,6 +44,13 @@ class OutgoingLetter extends Model
         'surat_asal_id',
         'alokasi_nomor_id',
         'versi_final_id',
+        'berkas_disk',
+        'berkas_path',
+        'berkas_nama_asli',
+        'berkas_mime',
+        'berkas_ukuran_byte',
+        'berkas_sha256',
+        'berkas_diunggah_pada',
         'nomor_urut',
         'kode',
         'nomor_surat',
@@ -55,6 +69,8 @@ class OutgoingLetter extends Model
     {
         return [
             'nomor_urut' => 'integer',
+            'berkas_ukuran_byte' => 'integer',
+            'berkas_diunggah_pada' => 'datetime',
             'tanggal_keluar' => 'date',
             'dibatalkan_pada' => 'datetime',
         ];

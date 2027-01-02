@@ -2,9 +2,10 @@
     /** @var \App\Models\OutgoingLetter $outgoing */
     /** @var array<string, mixed> $configMeta */
     /** @var bool $canEditMeta */
+    /** @var bool $canUploadFile */
     /** @var bool $canCancel */
     $label = (string) ($configMeta['label'] ?? $outgoing->jenis_register);
-    $sopStatus = (string) ($configMeta['sop_status'] ?? 'Menunggu konfirmasi SOP');
+    $previewFiles = \App\Support\DocumentPreview::forOutgoing($outgoing);
 @endphp
 
 <x-layout.app :title="$label.' - '.($outgoing->nomor_surat ?? 'Detail')">
@@ -83,6 +84,21 @@
                         </dd>
                     </div>
                 @endif
+                @if ($outgoing->berkas_path !== null)
+                    <div class="sm:col-span-2">
+                        <dt class="text-xs font-medium text-ink-muted">Berkas Surat Keluar</dt>
+                        <dd class="mt-1 flex flex-wrap items-center gap-2">
+                            <span class="font-medium text-ink">{{ $outgoing->berkas_nama_asli }}</span>
+                            <button
+                                type="button"
+                                data-preview-title="{{ 'Lihat Dokumen: '.($outgoing->nomor_surat ?? $outgoing->tentang) }}"
+                                data-preview-files="{{ json_encode($previewFiles) }}"
+                                class="btn-secondary inline-flex min-h-9 cursor-pointer items-center rounded-xl px-3 text-xs font-medium text-ink"
+                            >Lihat</button>
+                            <a href="{{ route('outgoing.file.download', ['outgoing' => $outgoing->id]) }}" class="btn-secondary inline-flex min-h-9 items-center rounded-xl px-3 text-xs font-medium text-ink no-underline">Unduh</a>
+                        </dd>
+                    </div>
+                @endif
                 @if ($outgoing->dibatalkan_pada !== null)
                     <div class="sm:col-span-2">
                         <dt class="text-xs font-medium text-ink-muted">Alasan Pembatalan</dt>
@@ -92,8 +108,13 @@
             </dl>
         </section>
 
-        @if ($canEditMeta || $canCancel)
+        @if ($canUploadFile || $canEditMeta || $canCancel)
             <div class="surface-card flex flex-wrap items-center gap-3 rounded-2xl p-4">
+                @if ($canUploadFile)
+                    <x-button type="button" variant="primary" data-open-modal="modal-outgoing-upload">
+                        {{ $outgoing->berkas_path !== null ? 'Ganti Berkas' : 'Upload Surat' }}
+                    </x-button>
+                @endif
                 @if ($canEditMeta)
                     <x-button type="button" variant="secondary" data-open-modal="modal-outgoing-edit">Ubah Metadata</x-button>
                 @endif
@@ -103,6 +124,23 @@
             </div>
         @endif
     </div>
+
+    @if ($canUploadFile)
+        <x-modal id="modal-outgoing-upload" :title="$outgoing->berkas_path !== null ? 'Ganti Berkas Surat Keluar' : 'Upload Berkas Surat Keluar'" :open="old('_modal') === 'modal-outgoing-upload' || $errors->has('berkas')">
+            <form method="POST" action="{{ route('outgoing.file.upload', ['outgoing' => $outgoing->id]) }}" enctype="multipart/form-data" class="space-y-4">
+                @csrf
+                <input type="hidden" name="_modal" value="modal-outgoing-upload">
+                <div>
+                    <label for="upload_berkas" class="block text-xs font-semibold text-ink-muted">Pilih Berkas (PDF/DOC/DOCX/JPG/PNG, maks. 10 MB)</label>
+                    <input id="upload_berkas" name="berkas" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-2.5 py-1.5 text-sm text-ink file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-active-surface file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink" required>
+                </div>
+                <div class="flex flex-wrap justify-end gap-2 pt-2">
+                    <x-button type="button" variant="secondary" data-close-modal="modal-outgoing-upload">Batal</x-button>
+                    <x-button type="submit" variant="primary">Simpan Berkas</x-button>
+                </div>
+            </form>
+        </x-modal>
+    @endif
 
     @if ($canEditMeta)
         <x-modal id="modal-outgoing-edit" title="Ubah Metadata (Nomor Tetap Terkunci)" :open="old('_modal') === 'modal-outgoing-edit' || ($errors->any() && ! $errors->has('alasan_batal'))">
@@ -156,4 +194,6 @@
             </form>
         </x-modal>
     @endif
+
+    <x-document-preview-modal />
 </x-layout.app>

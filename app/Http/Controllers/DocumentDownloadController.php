@@ -16,6 +16,29 @@ class DocumentDownloadController extends Controller
 {
     public function show(Request $request, DocumentVersion $versi): StreamedResponse
     {
+        $disk = $this->resolveAuthorizedDisk($request, $versi);
+
+        return $disk->download($versi->path_privat, $versi->nama_asli, [
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    public function preview(Request $request, DocumentVersion $versi): StreamedResponse
+    {
+        $disk = $this->resolveAuthorizedDisk($request, $versi);
+        $safeName = str_replace(['"', "\r", "\n"], '_', (string) $versi->nama_asli);
+        $mime = (string) ($versi->mime_type ?: 'application/octet-stream');
+
+        return $disk->response($versi->path_privat, $safeName, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'inline; filename="'.$safeName.'"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function resolveAuthorizedDisk(Request $request, DocumentVersion $versi): FilesystemAdapter
+    {
         $user = $request->user();
         $dokumen = $versi->dokumen()->with('surat')->firstOrFail();
         $surat = $dokumen->surat;
@@ -46,7 +69,7 @@ class DocumentDownloadController extends Controller
         }
 
         if (! $authorized) {
-            abort(403, 'Anda tidak memiliki izin untuk mengunduh berkas ini.');
+            abort(403, 'Anda tidak memiliki izin untuk mengakses berkas ini.');
         }
 
         /** @var FilesystemAdapter $disk */
@@ -55,8 +78,6 @@ class DocumentDownloadController extends Controller
             abort(404, 'Berkas tidak ditemukan di penyimpanan privat.');
         }
 
-        return $disk->download($versi->path_privat, $versi->nama_asli, [
-            'Cache-Control' => 'private, no-store',
-        ]);
+        return $disk;
     }
 }

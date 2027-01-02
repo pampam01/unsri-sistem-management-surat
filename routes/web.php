@@ -106,6 +106,7 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
     Route::get('/surat/{surat}/dokumen', [DocumentUploadController::class, 'index'])->name('documents.index');
     Route::post('/surat/{surat}/dokumen', [DocumentUploadController::class, 'store'])->name('documents.store');
     Route::get('/dokumen/versi/{versi}', [DocumentDownloadController::class, 'show'])->name('documents.download');
+    Route::get('/dokumen/versi/{versi}/lihat', [DocumentDownloadController::class, 'preview'])->name('documents.preview');
 
     Route::get('/surat-masuk', function (Request $request, LetterInboxQuery $query) {
         $user = $request->user();
@@ -149,6 +150,9 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
     })->name('letters.incoming');
 
     Route::get('/surat-keluar/detail/{outgoing}', [OutgoingLetterController::class, 'show'])->name('outgoing.show');
+    Route::post('/surat-keluar/detail/{outgoing}/berkas', [OutgoingLetterController::class, 'uploadFile'])->name('outgoing.file.upload');
+    Route::get('/surat-keluar/detail/{outgoing}/berkas', [OutgoingLetterController::class, 'downloadFile'])->name('outgoing.file.download');
+    Route::get('/surat-keluar/detail/{outgoing}/berkas/lihat', [OutgoingLetterController::class, 'previewFile'])->name('outgoing.file.preview');
     Route::post('/surat-keluar/detail/{outgoing}/meta', [OutgoingLetterController::class, 'updateMetadata'])->name('outgoing.update-meta');
     Route::post('/surat-keluar/detail/{outgoing}/batal', [OutgoingLetterController::class, 'cancel'])->name('outgoing.cancel');
     Route::get('/surat-keluar/{jenis?}', [OutgoingLetterController::class, 'index'])->name('outgoing.index');

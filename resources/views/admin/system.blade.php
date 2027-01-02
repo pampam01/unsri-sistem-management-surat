@@ -58,7 +58,7 @@
 
         @if ($modalMeta !== null)
             <div class="flex flex-wrap gap-2">
-                <x-button type="button" variant="primary" :data-open-modal="$modalMeta['id']">
+                <x-button type="button" variant="primary" data-open-modal="{{ $modalMeta['id'] }}">
                     {{ $modalMeta['btn'] }}
                 </x-button>
             </div>
@@ -80,8 +80,8 @@
                                 <td class="px-4 py-3 text-ink-muted">{{ $u->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                                 <td class="px-4 py-3 text-right">
                                     <div class="inline-flex flex-wrap justify-end gap-2">
-                                        <x-button type="button" variant="secondary" :data-open-modal="'modal-unit-toggle-'.$u->id">{{ $u->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
-                                        <x-button type="button" variant="secondary" :data-open-modal="'modal-unit-edit-'.$u->id">Edit</x-button>
+                                        <x-button type="button" variant="secondary" data-open-modal="{{ 'modal-unit-toggle-'.$u->id }}">{{ $u->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
+                                        <x-button type="button" variant="secondary" data-open-modal="{{ 'modal-unit-edit-'.$u->id }}">Edit</x-button>
                                     </div>
                                 </td>
                             </tr>
@@ -158,7 +158,7 @@
                             </select>
                         </div>
                         <div class="flex justify-end gap-2 pt-2">
-                            <x-button type="button" variant="secondary" :data-close-modal="$unitModalId">Batal</x-button>
+                            <x-button type="button" variant="secondary" data-close-modal="{{ $unitModalId }}">Batal</x-button>
                             <x-button type="submit" variant="primary">Simpan Perubahan</x-button>
                         </div>
                     </form>
@@ -187,8 +187,8 @@
                                 <td class="px-4 py-3 text-ink-muted">{{ $p->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                                 <td class="px-4 py-3 text-right">
                                     <div class="inline-flex flex-wrap justify-end gap-2">
-                                        <x-button type="button" variant="secondary" :data-open-modal="'modal-pos-toggle-'.$p->id">{{ $p->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
-                                        <x-button type="button" variant="secondary" :data-open-modal="'modal-pos-edit-'.$p->id">Edit</x-button>
+                                        <x-button type="button" variant="secondary" data-open-modal="{{ 'modal-pos-toggle-'.$p->id }}">{{ $p->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
+                                        <x-button type="button" variant="secondary" data-open-modal="{{ 'modal-pos-edit-'.$p->id }}">Edit</x-button>
                                     </div>
                                 </td>
                             </tr>
@@ -255,7 +255,7 @@
                             <input id="pos_jenis_{{ $p->id }}" name="jenis_jabatan" type="text" maxlength="40" value="{{ old('_modal') === $posModalId ? old('jenis_jabatan', $p->jenis_jabatan) : $p->jenis_jabatan }}" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
                         </div>
                         <div class="flex justify-end gap-2 pt-2">
-                            <x-button type="button" variant="secondary" :data-close-modal="$posModalId">Batal</x-button>
+                            <x-button type="button" variant="secondary" data-close-modal="{{ $posModalId }}">Batal</x-button>
                             <x-button type="submit" variant="primary">Simpan Perubahan</x-button>
                         </div>
                     </form>
@@ -283,8 +283,8 @@
                                 <td class="px-4 py-3 text-ink-muted">{{ $emp->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                                 <td class="px-4 py-3 text-right">
                                     <div class="inline-flex flex-wrap justify-end gap-2">
-                                        <x-button type="button" variant="secondary" :data-open-modal="'modal-emp-toggle-'.$emp->id">{{ $emp->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
-                                        <x-button type="button" variant="secondary" :data-open-modal="'modal-emp-edit-'.$emp->id">Edit</x-button>
+                                        <x-button type="button" variant="secondary" data-open-modal="{{ 'modal-emp-toggle-'.$emp->id }}">{{ $emp->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
+                                        <x-button type="button" variant="secondary" data-open-modal="{{ 'modal-emp-edit-'.$emp->id }}">Edit</x-button>
                                     </div>
                                 </td>
                             </tr>
@@ -343,7 +343,7 @@
                             <span>Setuju notifikasi WhatsApp</span>
                         </label>
                         <div class="flex justify-end gap-2 pt-2">
-                            <x-button type="button" variant="secondary" :data-close-modal="$empModalId">Batal</x-button>
+                            <x-button type="button" variant="secondary" data-close-modal="{{ $empModalId }}">Batal</x-button>
                             <x-button type="submit" variant="primary">Simpan Perubahan</x-button>
                         </div>
                     </form>
@@ -372,7 +372,7 @@
                                     <td class="px-4 py-3 text-ink-muted">{{ $usr->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                                     <td class="px-4 py-3 text-right">
                                         @if ((int) $usr->id !== (int) auth()->id())
-                                            <x-button type="button" variant="secondary" :data-open-modal="'modal-usr-toggle-'.$usr->id">{{ $usr->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
+                                            <x-button type="button" variant="secondary" data-open-modal="{{ 'modal-usr-toggle-'.$usr->id }}">{{ $usr->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
                                         @endif
                                     </td>
                                 </tr>
@@ -464,7 +464,7 @@
                                 <td class="px-4 py-3 text-ink-muted">{{ $r->admin_sistem ? 'Ya' : 'Tidak' }}</td>
                                 <td class="px-4 py-3 text-xs text-ink-muted">{{ $r->izin->pluck('nama')->implode(', ') ?: '-' }}</td>
                                 <td class="px-4 py-3 text-right">
-                                    <x-button type="button" variant="secondary" :data-open-modal="'modal-role-izin-'.$r->id">Atur Izin</x-button>
+                                    <x-button type="button" variant="secondary" data-open-modal="{{ 'modal-role-izin-'.$r->id }}">Atur Izin</x-button>
                                 </td>
                             </tr>
                         @endforeach
@@ -492,7 +492,7 @@
                         </div>
                         <p class="text-xs text-ink-muted">Perubahan hak akses langsung berlaku bagi seluruh pengguna dengan peran ini.</p>
                         <div class="flex justify-end gap-2 pt-2">
-                            <x-button type="button" variant="secondary" :data-close-modal="$roleModalId">Batal</x-button>
+                            <x-button type="button" variant="secondary" data-close-modal="{{ $roleModalId }}">Batal</x-button>
                             <x-button type="submit" variant="primary">Simpan Izin</x-button>
                         </div>
                     </form>
