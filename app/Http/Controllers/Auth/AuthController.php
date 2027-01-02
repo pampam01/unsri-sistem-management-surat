@@ -56,6 +56,25 @@ class AuthController extends Controller
         }
 
         RateLimiter::clear($throttleKey);
+
+        if ($user->hasTwoFactorEnabled()) {
+            $request->session()->regenerate();
+            $request->session()->put([
+                'two_factor.user_id' => $user->id,
+                'two_factor.expires_at' => now('UTC')->addMinutes(5)->getTimestamp(),
+            ]);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'berhasil' => false,
+                    'two_factor_required' => true,
+                    'redirect' => route('two-factor.challenge'),
+                ]);
+            }
+
+            return redirect()->route('two-factor.challenge');
+        }
+
         Auth::login($user);
         $request->session()->regenerate();
 

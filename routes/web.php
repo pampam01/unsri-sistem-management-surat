@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ReferenceMasterController;
 use App\Http\Controllers\Admin\SystemAdminController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\DocumentUploadController;
 use App\Http\Controllers\Letter\LetterWorkflowController;
@@ -20,9 +21,16 @@ use App\Models\Unit;
 use App\Queries\DashboardSummaryQuery;
 use App\Queries\LetterInboxQuery;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [PublicTrackingController::class, 'index'])
+Route::get('/', function (Request $request) {
+    if (Auth::check()) {
+        return redirect()->route('dashboard');
+    }
+
+    return app()->call([app(PublicTrackingController::class), 'index'], ['request' => $request]);
+})
     ->middleware('throttle:30,1')
     ->name('home');
 
@@ -31,10 +39,17 @@ Route::get('/login', function (Request $request) {
         return response()->json(['message' => 'Silakan masuk.'], 401);
     }
 
+    if (Auth::check()) {
+        return redirect()->route('dashboard');
+    }
+
     return view('auth.login');
 })->name('login');
 
 Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+
+Route::get('/login/verifikasi', [TwoFactorController::class, 'showChallenge'])->name('two-factor.challenge');
+Route::post('/login/verifikasi', [TwoFactorController::class, 'verifyChallenge'])->name('two-factor.verify');
 
 Route::get('/lacak', [PublicTrackingController::class, 'index'])
     ->middleware('throttle:30,1')
@@ -48,6 +63,9 @@ Route::get('/lacak/{token}/unduh', [PublicTrackingController::class, 'download']
 
 Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/keamanan-akun', [TwoFactorController::class, 'security'])->name('security.index');
+    Route::post('/keamanan-akun/2fa/konfirmasi', [TwoFactorController::class, 'confirm'])->name('security.2fa.confirm');
+    Route::post('/keamanan-akun/2fa/nonaktifkan', [TwoFactorController::class, 'disable'])->name('security.2fa.disable');
 
     Route::get('/me', function (Request $request) {
         $user = $request->user();
@@ -127,7 +145,7 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
         $positions = Position::query()->with('unit:id,kode')->where('aktif', true)->orderBy('nama')->get(['id', 'unit_id', 'nama']);
         $facultyPositions = $positions->whereIn('unit_id', $facultyUnitIds)->values();
         $instructions = DispositionInstruction::query()->aktif()->orderBy('urutan')->get(['id', 'nama']);
-        $statuses = LetterStatus::query()->aktif()->orderBy('urutan')->get(['id', 'kode', 'nama']);
+        $statuses = LetterStatus::query()->aktif()->orderBy('urutan')->get(['id', 'kode', 'nama', 'bisa_dipilih_kirim']);
         $properties = LetterProperty::query()->aktif()->orderBy('urutan')->get(['id', 'kode', 'nama']);
         $classifications = LetterClassification::query()->aktif()->orderBy('nama')->get(['id', 'kode', 'nama']);
 
@@ -179,6 +197,7 @@ Route::middleware(['auth', 'aktif.sesi'])->group(function (): void {
     Route::post('/admin/sistem/pegawai/{employee}/toggle', [SystemAdminController::class, 'toggleEmployee'])->name('admin.employees.toggle');
     Route::post('/admin/sistem/users', [SystemAdminController::class, 'storeUser'])->name('admin.users.store');
     Route::post('/admin/sistem/users/{user}/toggle', [SystemAdminController::class, 'toggleUser'])->name('admin.users.toggle');
+    Route::post('/admin/sistem/users/{user}/reset-2fa', [SystemAdminController::class, 'resetTwoFactor'])->name('admin.users.reset-2fa');
     Route::post('/admin/sistem/peran/{role}/izin', [SystemAdminController::class, 'syncRolePermissions'])->name('admin.roles.sync-permissions');
     Route::post('/admin/sistem/delegasi', [SystemAdminController::class, 'storeDelegation'])->name('admin.delegations.store');
     Route::post('/admin/sistem/wa/{outbox}/retry', [SystemAdminController::class, 'retryWhatsapp'])->name('admin.wa.retry');

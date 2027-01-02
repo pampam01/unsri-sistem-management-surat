@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Admin\CreateSystemUser;
 use App\Actions\Admin\SaveOrganizationEntity;
 use App\Actions\Admin\SyncRolePermissions;
+use App\Actions\Auth\ManageTwoFactor;
 use App\Actions\Delegation\CreateDelegation;
 use App\Actions\Notification\RetryFailedWhatsappOutbox;
 use App\Http\Controllers\Controller;
@@ -253,6 +254,23 @@ class SystemAdminController extends Controller
         }
 
         return back()->with('status', "Status akun {$user->username} berhasil diperbarui.");
+    }
+
+    public function resetTwoFactor(Request $request, User $user, ManageTwoFactor $action): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $validated = $request->validate([
+            'alasan' => ['required', 'string', 'max:255'],
+        ]);
+
+        try {
+            $action->adminReset($user, $request->user(), (string) $validated['alasan']);
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('status', "Verifikasi dua langkah (2FA) untuk akun {$user->username} berhasil direset.");
     }
 
     public function storeDelegation(Request $request, CreateDelegation $action): RedirectResponse

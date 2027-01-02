@@ -361,7 +361,7 @@
                 <div class="surface-card overflow-x-auto rounded-2xl lg:col-span-9">
                     <table class="min-w-full divide-y divide-border/70 text-left text-sm">
                         <thead class="bg-canvas/70 text-xs font-semibold text-ink-muted">
-                            <tr><th class="px-4 py-3">Username</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Jabatan Aktif</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+                            <tr><th class="px-4 py-3">Username</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Jabatan Aktif</th><th class="px-4 py-3">2FA</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr>
                         </thead>
                         <tbody class="divide-y divide-border/60 bg-panel">
                             @foreach ($users as $usr)
@@ -369,11 +369,17 @@
                                     <td class="px-4 py-3 font-medium text-ink">{{ $usr->username }}</td>
                                     <td class="px-4 py-3 text-ink">{{ $usr->name }}</td>
                                     <td class="px-4 py-3 text-ink-muted">{{ $usr->jabatanAktif?->nama ?? '-' }}</td>
+                                    <td class="px-4 py-3 text-ink-muted">{{ $usr->hasTwoFactorEnabled() ? 'Aktif' : 'Nonaktif' }}</td>
                                     <td class="px-4 py-3 text-ink-muted">{{ $usr->aktif ? 'Aktif' : 'Nonaktif' }}</td>
                                     <td class="px-4 py-3 text-right">
-                                        @if ((int) $usr->id !== (int) auth()->id())
-                                            <x-button type="button" variant="secondary" data-open-modal="{{ 'modal-usr-toggle-'.$usr->id }}">{{ $usr->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
-                                        @endif
+                                        <div class="inline-flex flex-wrap justify-end gap-1.5">
+                                            @if ($usr->hasTwoFactorEnabled())
+                                                <x-button type="button" variant="secondary" data-open-modal="{{ 'modal-usr-reset-2fa-'.$usr->id }}">Reset 2FA</x-button>
+                                            @endif
+                                            @if ((int) $usr->id !== (int) auth()->id())
+                                                <x-button type="button" variant="secondary" data-open-modal="{{ 'modal-usr-toggle-'.$usr->id }}">{{ $usr->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</x-button>
+                                            @endif
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach
@@ -393,6 +399,23 @@
             </div>
 
             @foreach ($users as $usr)
+                @if ($usr->hasTwoFactorEnabled())
+                    @php $reset2faId = 'modal-usr-reset-2fa-'.$usr->id; @endphp
+                    <x-modal :id="$reset2faId" :title="'Reset 2FA '.$usr->username" size="max-w-md">
+                        <form method="POST" action="{{ route('admin.users.reset-2fa', ['user' => $usr->id]) }}" class="space-y-4">
+                            @csrf
+                            <p class="text-sm text-ink-muted">Hanya lakukan setelah identitas pegawai diverifikasi. Pengguna akan diminta mengaktifkan ulang Google Authenticator.</p>
+                            <div>
+                                <label for="reset_2fa_alasan_{{ $usr->id }}" class="block text-xs font-semibold text-ink-muted">Alasan Reset (wajib)</label>
+                                <input id="reset_2fa_alasan_{{ $usr->id }}" name="alasan" type="text" maxlength="255" placeholder="Contoh: HP hilang, sudah diverifikasi" class="field-control mt-1.5 block min-h-11 w-full rounded-xl px-3.5 py-2 text-sm text-ink" required>
+                            </div>
+                            <div class="flex justify-end gap-2 pt-2">
+                                <x-button type="button" variant="secondary" data-close-modal="{{ $reset2faId }}">Batal</x-button>
+                                <x-button type="submit" variant="primary">Ya, Reset 2FA</x-button>
+                            </div>
+                        </form>
+                    </x-modal>
+                @endif
                 @if ((int) $usr->id !== (int) auth()->id())
                     <x-confirm-modal
                         :id="'modal-usr-toggle-'.$usr->id"

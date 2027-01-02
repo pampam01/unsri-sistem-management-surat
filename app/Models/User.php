@@ -21,11 +21,15 @@ use Illuminate\Notifications\Notifiable;
  * @property string $password
  * @property bool $aktif
  * @property int|null $jabatan_aktif_id
+ * @property string|null $two_factor_secret
+ * @property list<string>|null $two_factor_recovery_codes
+ * @property CarbonInterface|null $two_factor_confirmed_at
+ * @property int|null $two_factor_last_step
  * @property-read Employee|null $pegawai
  * @property-read Position|null $jabatanAktif
  */
 #[Fillable(['pegawai_id', 'name', 'username', 'email', 'password', 'aktif', 'jabatan_aktif_id'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -42,7 +46,16 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'aktif' => 'boolean',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
+            'two_factor_last_step' => 'integer',
         ];
+    }
+
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->two_factor_confirmed_at !== null && $this->two_factor_secret !== null;
     }
 
     public function pegawai(): BelongsTo

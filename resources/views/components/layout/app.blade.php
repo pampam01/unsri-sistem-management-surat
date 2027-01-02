@@ -269,10 +269,15 @@
                                         <p class="truncate text-xs text-ink-muted">{{ auth()->user()->jabatanAktif->nama }}</p>
                                     @endif
                                 </div>
-                                <form method="POST" action="{{ route('logout') }}" class="mt-2.5">
-                                    @csrf
-                                    <x-button type="submit" variant="secondary" class="w-full">Keluar</x-button>
-                                </form>
+                                <div class="mt-2.5 space-y-2">
+                                    <a href="{{ route('security.index') }}" class="btn-secondary flex min-h-10 w-full items-center justify-center rounded-xl px-3 text-sm font-medium text-ink no-underline">
+                                        Keamanan Akun
+                                    </a>
+                                    <form method="POST" action="{{ route('logout') }}">
+                                        @csrf
+                                        <x-button type="submit" variant="secondary" class="w-full">Keluar</x-button>
+                                    </form>
+                                </div>
                             </div>
                         </details>
                     </div>
